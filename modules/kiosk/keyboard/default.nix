@@ -1,0 +1,68 @@
+{den, ...}: {
+    den.aspects.keyboard = {
+        includes = [den.aspects.keyboard._];
+        nixos = {
+            config,
+            lib,
+            pkgs,
+            ...
+        }: let
+            inherit (lib) mkOption types;
+            cfg = config.tv.keyboard;
+        in {
+            options.tv.keyboard = {
+                enable = mkOption {
+                    type = types.bool;
+                    default = true;
+                };
+                layout = mkOption {
+                    type = types.enum ["us" "de"];
+                    default = "us";
+                };
+                package = mkOption {
+                    type = types.package;
+                    default = pkgs.callPackage ../../../pkgs/tv-keyboard.nix {};
+                    defaultText = lib.literalExpression "pkgs.callPackage ./pkgs/tv-keyboard.nix { }";
+                };
+                shell = mkOption {
+                    type = types.path;
+                    default = cfg.package.shell;
+                    defaultText = lib.literalExpression "config.tv.keyboard.package.shell";
+                };
+                chromiumFlags = mkOption {
+                    type = types.listOf types.str;
+                    readOnly = true;
+                    default = lib.optionals cfg.enable ["--enable-wayland-ime" "--wayland-text-input-version=3"];
+                    defaultText = lib.literalExpression ''lib.optionals config.tv.keyboard.enable [ "--enable-wayland-ime" "--wayland-text-input-version=3" ]'';
+                };
+                hidePreview = mkOption {
+                    type = types.listOf types.str;
+                    default = [];
+                };
+                optOut = mkOption {
+                    type = types.str;
+                    readOnly = true;
+                    default = "QT_IM_MODULE=compose GTK_IM_MODULE=gtk-im-context-simple";
+                };
+            };
+
+            config = lib.mkIf cfg.enable {
+                environment = {
+                    systemPackages = [cfg.package];
+                    etc = {
+                        "tv/keyboard.json".text = builtins.toJSON {
+                            version = 1;
+                            inherit (cfg) layout size hidePreview;
+                            phone = {
+                                inherit (cfg.phone) enable port linger host;
+                                allow = cfg.phone.allowFrom;
+                            };
+                            inherit (config.tv.launcher) theme;
+                        };
+                        "tv/keyboard-shell".source = cfg.shell;
+                    };
+                };
+            };
+        };
+    };
+}

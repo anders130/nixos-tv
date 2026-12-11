@@ -1,0 +1,309 @@
+{
+  "batchcomplete": true,
+  "query": {
+    "pages": [
+      {
+        "pageid": 168055485,
+        "ns": 6,
+        "title": "File:Lac de Cap-de-Long (1).jpg",
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 9543684,
+            "width": 5283,
+            "height": 2252,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Lac_de_Cap-de-Long_%281%29.jpg/1920px-Lac_de_Cap-de-Long_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "thumbwidth": 1920,
+            "thumbheight": 818,
+            "responsiveUrls": {
+              "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Lac_de_Cap-de-Long_%281%29.jpg/3840px-Lac_de_Cap-de-Long_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+            },
+            "thumbattribs": {
+              "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Lac_de_Cap-de-Long_%281%29.jpg/1920px-Lac_de_Cap-de-Long_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "decoding": "async",
+              "loading": "lazy",
+              "width": 1920,
+              "height": 818,
+              "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Lac_de_Cap-de-Long_%281%29.jpg/3840px-Lac_de_Cap-de-Long_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+            },
+            "url": "https://upload.wikimedia.org/wikipedia/commons/c/c5/Lac_de_Cap-de-Long_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Lac_de_Cap-de-Long_(1).jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/168055485",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Lac de Cap-de-Long (1)",
+                "source": "mediawiki-metadata"
+              },
+              "Categories": {
+                "value": "Taken with Nikon D3500|Lac de Cap de Long|Calm (wind)|Self-published work|Tournasol7's featured pictures|Tournasol7's quality images|Panoramics in Hautes-Pyrénées|Featured pictures of Hautes-Pyrénées|2023 in Hautes-Pyrénées|Blue hour in Hautes-Pyrénées|Featured pictures of lakes|Files with coordinates missing SDC location of creation|Occitanie photographs taken on 2023-07-22",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Tournasol7\" title=\"User:Tournasol7\">Tournasol7</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY 4.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "pageid": 144576514,
+        "ns": 6,
+        "title": "File:Red clouds over Mekong banks with dwellings and pirogues at sunrise in Don Det Laos.jpg",
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 5960149,
+            "width": 5014,
+            "height": 3134,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Red_clouds_over_Mekong_banks_with_dwellings_and_pirogues_at_sunrise_in_Don_Det_Laos.jpg/1920px-Red_clouds_over_Mekong_banks_with_dwellings_and_pirogues_at_sunrise_in_Don_Det_Laos.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "thumbwidth": 1920,
+            "thumbheight": 1200,
+            "responsiveUrls": {
+              "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Red_clouds_over_Mekong_banks_with_dwellings_and_pirogues_at_sunrise_in_Don_Det_Laos.jpg/3840px-Red_clouds_over_Mekong_banks_with_dwellings_and_pirogues_at_sunrise_in_Don_Det_Laos.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+            },
+            "thumbattribs": {
+              "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Red_clouds_over_Mekong_banks_with_dwellings_and_pirogues_at_sunrise_in_Don_Det_Laos.jpg/1920px-Red_clouds_over_Mekong_banks_with_dwellings_and_pirogues_at_sunrise_in_Don_Det_Laos.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "decoding": "async",
+              "loading": "lazy",
+              "width": 1920,
+              "height": 1200,
+              "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Red_clouds_over_Mekong_banks_with_dwellings_and_pirogues_at_sunrise_in_Don_Det_Laos.jpg/3840px-Red_clouds_over_Mekong_banks_with_dwellings_and_pirogues_at_sunrise_in_Don_Det_Laos.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+            },
+            "url": "https://upload.wikimedia.org/wikipedia/commons/5/59/Red_clouds_over_Mekong_banks_with_dwellings_and_pirogues_at_sunrise_in_Don_Det_Laos.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Red_clouds_over_Mekong_banks_with_dwellings_and_pirogues_at_sunrise_in_Don_Det_Laos.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/144576514",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Red clouds over Mekong banks with dwellings and pirogues at sunrise in Don Det Laos",
+                "source": "mediawiki-metadata"
+              },
+              "Categories": {
+                "value": "Don Det|Taken with Canon EOS 5D Mark IV and Canon EF 24-70mm F2.8L II USM|Self-published work|Featured pictures of Laos|Landscapes of Laos|Tone-mapped HDR images of landscapes|Featured pictures of landscapes|Featured pictures of sunrises|Tone-mapped HDR images of Laos|Red clouds in Laos|Water reflections of clouds in Laos|Dawn in Laos|Water reflections of trees in Laos|River banks in Laos|Featured pictures of bodies of water|Rivers at sunrise|Featured pictures by Basile Morin|Clouds and blue sky in Laos|Photographs by Basile Morin|Clouds at sunrise in Laos|Featured pictures of clouds|Laos photographs taken on 2024-01-25|Pirogues in Laos|Reflections in rivers in Laos|2024 in Champasak Province|Colorful sky in Laos|Foreglow in Laos|Published photographs by Basile Morin|Featured pictures of twilights",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Basile_Morin\" title=\"User:Basile Morin\">Basile Morin</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 4.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "pageid": 135625406,
+        "ns": 6,
+        "title": "File:Serra da Mantiqueira - Acauã Cabral (08).jpg",
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 13646716,
+            "width": 4000,
+            "height": 6000,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Serra_da_Mantiqueira_-_Acau%C3%A3_Cabral_%2808%29.jpg/1920px-Serra_da_Mantiqueira_-_Acau%C3%A3_Cabral_%2808%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "thumbwidth": 1920,
+            "thumbheight": 2880,
+            "responsiveUrls": {
+              "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Serra_da_Mantiqueira_-_Acau%C3%A3_Cabral_%2808%29.jpg/3840px-Serra_da_Mantiqueira_-_Acau%C3%A3_Cabral_%2808%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+            },
+            "thumbattribs": {
+              "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Serra_da_Mantiqueira_-_Acau%C3%A3_Cabral_%2808%29.jpg/1920px-Serra_da_Mantiqueira_-_Acau%C3%A3_Cabral_%2808%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "decoding": "async",
+              "loading": "lazy",
+              "width": 1920,
+              "height": 2880,
+              "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Serra_da_Mantiqueira_-_Acau%C3%A3_Cabral_%2808%29.jpg/3840px-Serra_da_Mantiqueira_-_Acau%C3%A3_Cabral_%2808%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+            },
+            "url": "https://upload.wikimedia.org/wikipedia/commons/1/14/Serra_da_Mantiqueira_-_Acau%C3%A3_Cabral_%2808%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Serra_da_Mantiqueira_-_Acau%C3%A3_Cabral_(08).jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/135625406",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Serra da Mantiqueira - Acauã Cabral (08)",
+                "source": "mediawiki-metadata"
+              },
+              "Categories": {
+                "value": "Pico dos Marins|Pico do Itaguaré|Área de Proteção Ambiental Serra da Mantiqueira|Self-published work|Featured pictures of fog|Fog in Brazil|Mountains with clouds|Uploaded via Campaign:wle-br|Featured pictures of mountains|Featured pictures of Minas Gerais|Clouds and blue sky in Brazil|Brazil photographs taken on 2023-04-21|Images from Wiki Loves Earth 2023|Images from Wiki Loves Earth 2023 in Brazil|Images from Wiki Loves Earth 2023 in Brazil - Minas Gerais|Featured pictures of protected areas|Images from Wiki Loves Earth missing SDC location of creation|Featured pictures from Wiki Loves Earth 2023 in Brazil",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Acau%C3%A3_Heuruel_Cabral&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Acauã Heuruel Cabral (page does not exist)\">Acauã Heuruel Cabral</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 4.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "pageid": 53366115,
+        "ns": 6,
+        "title": "File:Unidentified lake with mountains.jpg",
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 456581,
+            "width": 1500,
+            "height": 844,
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/3/31/Unidentified_lake_with_mountains.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+            "thumbwidth": 1920,
+            "thumbheight": 1080,
+            "thumbattribs": {
+              "src": "https://upload.wikimedia.org/wikipedia/commons/3/31/Unidentified_lake_with_mountains.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+              "decoding": "async",
+              "loading": "lazy",
+              "width": 1920,
+              "height": 1080
+            },
+            "url": "https://upload.wikimedia.org/wikipedia/commons/3/31/Unidentified_lake_with_mountains.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Unidentified_lake_with_mountains.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/53366115",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Unidentified lake with mountains",
+                "source": "mediawiki-metadata"
+              },
+              "Categories": {
+                "value": "Panoramio files uploaded by Panoramio upload bot|Unidentified lakes|Panoramio images reviewed by trusted users|Photos from Panoramio|Mountains of unidentified countries",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://web.archive.org/web/20161016161911/http://www.panoramio.com/user/1483282?with_photo_id=44768246\">江工坊jumperhomes.com</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY 3.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "pageid": 22007259,
+        "ns": 6,
+        "title": "File:Albert Bierstadt - Among the Sierra Nevada, California - Google Art Project.jpg",
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 2399450,
+            "width": 3993,
+            "height": 2387,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Albert_Bierstadt_-_Among_the_Sierra_Nevada%2C_California_-_Google_Art_Project.jpg/1920px-Albert_Bierstadt_-_Among_the_Sierra_Nevada%2C_California_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "thumbwidth": 1920,
+            "thumbheight": 1148,
+            "responsiveUrls": {
+              "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Albert_Bierstadt_-_Among_the_Sierra_Nevada%2C_California_-_Google_Art_Project.jpg/3840px-Albert_Bierstadt_-_Among_the_Sierra_Nevada%2C_California_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+            },
+            "thumbattribs": {
+              "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Albert_Bierstadt_-_Among_the_Sierra_Nevada%2C_California_-_Google_Art_Project.jpg/1920px-Albert_Bierstadt_-_Among_the_Sierra_Nevada%2C_California_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "decoding": "async",
+              "loading": "lazy",
+              "width": 1920,
+              "height": 1148,
+              "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Albert_Bierstadt_-_Among_the_Sierra_Nevada%2C_California_-_Google_Art_Project.jpg/3840px-Albert_Bierstadt_-_Among_the_Sierra_Nevada%2C_California_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+            },
+            "url": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Albert_Bierstadt_-_Among_the_Sierra_Nevada%2C_California_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Albert_Bierstadt_-_Among_the_Sierra_Nevada,_California_-_Google_Art_Project.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/22007259",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<div style=\"font-weight:bold;display:inline-block;\"><div style=\"display:inline-block\" dir=\"ltr\" lang=\"en\"><i>among the seirra nevada, california <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q20475372#P1476\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span></i></div></div><div style=\"display: none;\">title QS:P1476,en:\"among the seirra nevada, california <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q20475372#P1476\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span>\"</div><div style=\"display: none;\">label QS:Len,\"among the seirra nevada, california <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q20475372#P1476\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span>\"</div><div style=\"display: none;\">label QS:Lur,\"سیرا نیواڈا، کیلیفورنیا کے درمیان\"</div><div style=\"display: none;\">label QS:Lavk,\"Koe Sierra Nevada rodega ke California (trutca ke Bierstadt)\"</div><div style=\"display: none;\">label QS:Lzh,\"加利福尼亞州，內華達山脈之中\"</div><div style=\"display: none;\">label QS:Lde,\"In der Sierra Nevada, Kalifornien\"</div><div style=\"display: none;\">label QS:Lfr,\"Dans la Sierra Nevada, en Californie\"</div></div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "Among the Sierra Nevada Mountains by Albert Bierstadt|Featured pictures of California|PD-old-100-expired|Featured pictures on Wikipedia, English|PD-Art (PD-old-100-expired)|Artworks with Wikidata item|Artworks with known accession number|Featured pictures on Wikipedia, Persian|CC-PD-Mark|Artworks with accession number from Wikidata|Google Art Project works in Smithsonian American Art Museum|Featured pictures of paintings by Albert Bierstadt|Featured pictures of paintings in Washington, D.C.|Artworks digital representation of 2D work|Files from Google Arts & Culture|Artworks with digital representation of different depicts|Google Art Project works by Albert Bierstadt|Featured pictures from the Google Art Project|Pictures of the Year/2016 (finalist)",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Albert_Bierstadt\" class=\"extiw\" title=\"w:en:Albert Bierstadt\"><span title=\"American painter (1830–1902)\">Albert Bierstadt</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      {
+        "pageid": 86435220,
+        "ns": 6,
+        "title": "File:Mountain systems of Turkey.svg",
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 669932,
+            "width": 5867,
+            "height": 2640,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Mountain_systems_of_Turkey.svg/1920px-Mountain_systems_of_Turkey.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "thumbwidth": 1920,
+            "thumbheight": 864,
+            "responsiveUrls": {
+              "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Mountain_systems_of_Turkey.svg/3840px-Mountain_systems_of_Turkey.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+            },
+            "thumbattribs": {
+              "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Mountain_systems_of_Turkey.svg/1920px-Mountain_systems_of_Turkey.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "decoding": "async",
+              "loading": "lazy",
+              "width": 1920,
+              "height": 864,
+              "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Mountain_systems_of_Turkey.svg/3840px-Mountain_systems_of_Turkey.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+            },
+            "url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Mountain_systems_of_Turkey.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Mountain_systems_of_Turkey.svg",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/86435220",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Mountain systems of Turkey",
+                "source": "mediawiki-metadata"
+              },
+              "Categories": {
+                "value": "Geological maps of Turkey|Maps of mountain ranges of Turkey|Self-published work",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Grtek\" title=\"User:Grtek\">Tadeáš Gregor</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 4.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              }
+            },
+            "mime": "image/svg+xml"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Type on the TV</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#07080c;color:#fff;font:18px/1.4 system-ui,sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:480px;padding:28px 16px}
+h1{font-size:26px;margin:0 0 6px}
+p{margin:0 0 20px;color:#b8c0d0}
+.field{display:flex;gap:8px;margin-bottom:14px}
+input{flex:1;min-width:0;font:20px system-ui,sans-serif;padding:14px;border-radius:12px;border:2px solid #3d4a63;background:#171c28;color:#fff}
+input:focus{outline:none;border-color:#fff}
+button{font:600 18px system-ui,sans-serif;padding:14px 16px;border-radius:12px;border:0;background:#3d4a63;color:#fff}
+.send{display:flex;gap:8px}
+.send button{flex:1}
+#enter{background:#fff;color:#07080c}
+button:disabled{opacity:.5}
+#status{margin-top:18px;min-height:1.4em}
+.error{color:#ff8a8a}
+</style>
+</head>
+<body>
+<main>
+<h1>Type on the TV</h1>
+<p>Select a text field on the TV, then send text into it, for example a long password.</p>
+<form id="form" autocomplete="off">
+<div class="field">
+<input id="text" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Text or password" aria-label="Text">
+<button id="show" type="button">Show</button>
+</div>
+<div class="send">
+<button id="send" type="submit">Send</button>
+<button id="enter" type="button">Send + Enter</button>
+</div>
+</form>
+<div id="status" role="status"></div>
+</main>
+<script>
+"use strict";
+const text = document.getElementById("text");
+const show = document.getElementById("show");
+const status = document.getElementById("status");
+const buttons = [document.getElementById("send"), document.getElementById("enter")];
+show.addEventListener("click", () => {
+  const hidden = text.type === "password";
+  text.type = hidden ? "text" : "password";
+  show.textContent = hidden ? "Hide" : "Show";
+  text.focus();
+});
+function say(message, error) {
+  status.textContent = message;
+  status.className = error ? "error" : "";
+}
+async function send(enter) {
+  buttons.forEach(b => b.disabled = true);
+  try {
+    const response = await fetch(location.pathname + (enter ? "?enter=1" : ""), {
+      method: "POST",
+      headers: {"Content-Type": "text/plain;charset=utf-8"},
+      body: text.value,
+      cache: "no-store",
+    });
+    let reply = {};
+    try { reply = await response.json(); } catch (e) {}
+    if (reply.next) history.replaceState(null, "", "/" + reply.next);
+    if (response.ok) {
+      text.value = "";
+      say(enter ? "Sent with Enter." : "Sent.", false);
+    } else {
+      say(reply.error || "The TV refused it (" + response.status + ").", true);
+    }
+  } catch (e) {
+    say("The TV is not reachable. Open the keyboard on the TV and scan the code again.", true);
+  } finally {
+    buttons.forEach(b => b.disabled = false);
+  }
+}
+document.getElementById("form").addEventListener("submit", e => { e.preventDefault(); send(false); });
+document.getElementById("enter").addEventListener("click", () => send(true));
+</script>
+</body>
+</html>

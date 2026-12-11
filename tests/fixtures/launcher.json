@@ -1,0 +1,226 @@
+{
+  "background": {
+    "enable": true,
+    "freeze": true,
+    "max": 3
+  },
+  "clock": {
+    "dateFormat": "%A, %-d %B",
+    "enable": true,
+    "format": "%H:%M"
+  },
+  "layout": {
+    "attribution": {
+      "bottom": 36
+    },
+    "bottom": 100,
+    "card": {
+      "height": 144,
+      "marker": 5,
+      "spacing": 32,
+      "spinnerMargin": 14,
+      "width": 256
+    },
+    "clock": {
+      "gap": 2,
+      "position": "top-right"
+    },
+    "inset": 96,
+    "label": {
+      "gap": 22
+    },
+    "logo": {
+      "height": 0.56,
+      "width": 0.62
+    },
+    "menu": {
+      "gap": 24,
+      "indent": 20,
+      "padding": 8,
+      "row": 56,
+      "title": 40,
+      "width": 300
+    },
+    "toast": {
+      "paddingX": 28,
+      "paddingY": 14
+    },
+    "top": 64
+  },
+  "power": {
+    "enable": true
+  },
+  "screensaver": {
+    "interval": 30,
+    "pan": true
+  },
+  "settings": {
+    "display": {
+      "mode": null
+    },
+    "enable": true,
+    "idleStandby": 0,
+    "power": true,
+    "screensaver": {
+      "delay": 600,
+      "enable": true
+    },
+    "sections": [
+      "audio",
+      "display",
+      "standby",
+      "screensaver",
+      "about"
+    ],
+    "volume": "local",
+    "wifi": {
+      "profiles": []
+    }
+  },
+  "theme": {
+    "colors": {
+      "accent": "#3d4a63",
+      "backdrop": "#171c28",
+      "background": "#07080c",
+      "ring": "#ffffff",
+      "shadow": "#000000",
+      "text": "#ffffff"
+    },
+    "effects": {
+      "glow": true,
+      "shadows": true,
+      "smoothShapes": true
+    },
+    "focus": {
+      "ring": 4,
+      "scale": 1.1
+    },
+    "font": "Inter",
+    "glow": {
+      "x": 0.74,
+      "y": 0.36
+    },
+    "motion": {
+      "backdrop": 400,
+      "fade": 300,
+      "focus": 160,
+      "longPress": 600,
+      "pulse": 700,
+      "spinner": 2000,
+      "toast": 5000,
+      "wallpaper": 1500
+    },
+    "opacity": {
+      "attribution": 0.72,
+      "date": 0.8,
+      "dimmed": 0.72,
+      "glow": 0.75,
+      "label": 0.85,
+      "marker": 0.8,
+      "menu": 0.88,
+      "menuBorder": 0.16,
+      "pulse": 0.55,
+      "ring": 0.95,
+      "tint": 0.3,
+      "toast": 0.85,
+      "toastBorder": 0.2,
+      "wallpaperGlow": 0.1
+    },
+    "radius": {
+      "card": 22,
+      "menu": 20
+    },
+    "scrim": {
+      "bottom": 0.88,
+      "bottomReach": 0.45,
+      "top": 0.45,
+      "topReach": 0.2
+    },
+    "shadow": {
+      "card": {
+        "blur": 24,
+        "offset": 10,
+        "opacity": 0.45
+      },
+      "glow": {
+        "blur": 36,
+        "offset": 12,
+        "opacity": 0.55
+      },
+      "text": {
+        "offset": 2,
+        "opacity": 0.5
+      }
+    },
+    "size": {
+      "attribution": 18,
+      "clock": 56,
+      "date": 24,
+      "label": 24,
+      "marker": 6,
+      "menu": 26,
+      "menuTitle": 18,
+      "monogram": 64,
+      "spinner": 40,
+      "toast": 26
+    }
+  },
+  "version": 1,
+  "wallpaper": {
+    "attribution": true,
+    "cache": {
+      "size": 200
+    },
+    "enable": true,
+    "interval": "10min",
+    "mode": "random",
+    "sources": [
+      {
+        "categories": [
+          "Featured pictures of landscapes",
+          "Featured pictures of mountains",
+          "Featured pictures of lakes",
+          "Featured pictures of waterfalls",
+          "Featured pictures of forests",
+          "Featured pictures of coasts",
+          "Featured pictures of beaches",
+          "Featured pictures of aurora",
+          "Featured pictures of the Milky Way"
+        ],
+        "days": 30,
+        "exclude": [
+          "painting",
+          "drawing",
+          "illustration",
+          "engraving",
+          "lithograph",
+          "artwork",
+          "poster",
+          "map",
+          "diagram",
+          "sculpture",
+          "statue",
+          "telescope",
+          "castle",
+          "palace",
+          "church",
+          "chapel",
+          "cathedral",
+          "temple",
+          "garden",
+          "cityscape",
+          "skyline",
+          "train",
+          "locomotive",
+          "railway"
+        ],
+        "kind": "category",
+        "limit": 50,
+        "minAspect": 1.45,
+        "minWidth": 1920,
+        "type": "wikimedia"
+      }
+    ],
+    "userAgent": "nixos-tv-launcher/0.2.0 (personal TV launcher)"
+  }
+}

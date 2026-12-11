@@ -1,0 +1,16 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>web:</title>
+</head>
+<body style="margin:0;background:#10131a;color:#fff;font:40px sans-serif;padding:120px 160px">
+<h1 style="font-size:64px;margin:0 0 40px">Sign in</h1>
+<input id="name" autofocus style="font:40px sans-serif;width:1000px;padding:20px;border-radius:20px;border:3px solid #fff;background:#1d2230;color:#fff">
+<script>
+const name = document.getElementById("name");
+name.addEventListener("input", () => { document.title = "web:" + name.value; });
+window.addEventListener("load", () => name.focus());
+</script>
+</body>
+</html>

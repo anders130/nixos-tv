@@ -1,0 +1,43 @@
+{
+  "batchcomplete": true,
+  "query": {
+    "pages": [
+      {
+        "pageid": 144820757,
+        "ns": 10,
+        "title": "Template:Potd/2026-12-08",
+        "images": [
+          {
+            "ns": 6,
+            "title": "File:2014 Kłodzko, kościół Matki Bożej Różańcowej 32.JPG"
+          }
+        ]
+      },
+      {
+        "pageid": 178245225,
+        "ns": 10,
+        "title": "Template:Potd/2026-12-06",
+        "images": [
+          {
+            "ns": 6,
+            "title": "File:Painted Francolin in Bhigwan August 2025 by Tisha Mukherjee 02.jpg"
+          }
+        ]
+      },
+      {
+        "pageid": 180036789,
+        "ns": 10,
+        "title": "Template:Potd/2026-12-07",
+        "images": [
+          {
+            "ns": 6,
+            "title": "File:Panixersee (Lag da Pigniu) boven Andiast. 26-09-2025. (d.j.b.) 09.jpg"
+          }
+        ]
+      }
+    ]
+  },
+  "limits": {
+    "images": 500
+  }
+}

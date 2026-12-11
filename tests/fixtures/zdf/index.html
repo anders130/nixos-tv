@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>HbbTV fixture</title>
+<style>
+html, body { margin: 0; padding: 0; overflow: hidden; background: #000000; }
+#stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; background: #102040; color: #ffffff; font: bold 56px sans-serif; }
+.tile { position: absolute; top: 200px; width: 300px; height: 160px; line-height: 160px; text-align: center; background: #304060; }
+.tile.focused { background: #ffffff; color: #000000; }
+#status { position: absolute; left: 60px; top: 480px; }
+#detail { position: absolute; left: 60px; top: 60px; display: none; }
+#corner { position: absolute; left: 1200px; top: 640px; width: 80px; height: 80px; background: #ffffff; }
+</style>
+</head>
+<body>
+<div id="stage">
+<div id="list">
+<div class="tile" style="left: 60px">ALPHA</div>
+<div class="tile" style="left: 490px">BRAVO</div>
+<div class="tile" style="left: 920px">CHARLIE</div>
+</div>
+<div id="detail"></div>
+<video id="video" style="position: absolute; left: 740px; top: 40px; width: 480px; height: 270px; display: none"></video>
+<div id="playback" style="position: absolute; left: 740px; top: 340px"></div>
+<div id="status"></div>
+<div id="corner"></div>
+</div>
+<script>
+const tiles = Array.from(document.querySelectorAll(".tile"));
+const list = document.getElementById("list");
+const detail = document.getElementById("detail");
+const status = document.getElementById("status");
+const video = document.getElementById("video");
+const playback = document.getElementById("playback");
+video.addEventListener("timeupdate", () => { playback.textContent = "PLAYING " + Math.floor(video.currentTime); });
+video.addEventListener("error", () => { playback.textContent = "ERROR " + video.error.code; });
+let focus = 0;
+const draw = () => tiles.forEach((tile, i) => tile.classList.toggle("focused", i === focus));
+window.addEventListener("keydown", (event) => {
+    const code = event.keyCode || event.code;
+    if (code === 37) focus = Math.max(0, focus - 1);
+    if (code === 39) focus = Math.min(tiles.length - 1, focus + 1);
+    if (code === 13) {
+        detail.textContent = "DETAIL " + tiles[focus].textContent;
+        detail.style.display = "block";
+        list.style.display = "none";
+        video.style.display = "block";
+        video.src = "video.mp4";
+        video.play().catch((error) => { playback.textContent = "REFUSED " + error.name; });
+    }
+    if (code === 8) {
+        detail.style.display = "none";
+        list.style.display = "block";
+        video.pause();
+        video.style.display = "none";
+    }
+    status.textContent = "FOCUS " + tiles[focus].textContent + " KEY " + code;
+    draw();
+}, true);
+status.textContent = "READY DASH " + (window.dashjs ? window.dashjs.version : "none");
+draw();
+</script>
+</body>
+</html>

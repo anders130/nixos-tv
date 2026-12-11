@@ -1,0 +1,6 @@
+result*
+*.qcow2
+__pycache__/
+.pytest_cache/
+vm-logs/
+target/
