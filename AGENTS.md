@@ -25,10 +25,10 @@ A NixOS smart-TV kiosk driven only by a TV remote (arrows, OK, Back, Home, volum
 
 - NixOS VM tests in `tests/`, registered in `modules/meta/flake/checks.nix`: `nix build .#checks.x86_64-linux.<name>`. Rust unit tests + clippy/fmt run as `tv-launcherd`, `tv-launcherd-lint`, `tv-keyboard`, `tv-keyboard-lint` checks.
 - Run the checks related to your change; add or extend a VM test for new behaviour (remote keys are injected via a fifo/uinput; screenshots and OCR are available in the test driver).
+- `machine.wait_for_text` OCRs the whole screen; over a wallpaper photo one attempt takes minutes. Crop to the region where the text sits instead (`wait_for_text` helper in `tests/wallpaper.nix`).
 - VM tests under heavy parallel load can be flaky (`launch`, `settings` seen); rerun alone before assuming a regression.
 - aarch64 packages are built under qemu-user emulation on x86 builders: unit tests must be emulation-safe (e.g. spawning a missing program does not fail there; check existence explicitly).
 - `nix flake check --no-build` for a quick evaluation of everything.
-- Known failing: `wallpaper` check (pre-existing).
 
 ## Hard rules
 

@@ -13,8 +13,6 @@ let
 in {
     name = "wallpaper";
 
-    enableOCR = true;
-
     nodes.machine = {
         config,
         lib,
@@ -108,6 +106,37 @@ in {
             machine.screenshot(name)
             return machine.out_dir / f"{name}.png"
 
+        # OCR of the whole 2560x1440 photo takes minutes (tesseract reads
+        # every rock as text), longer than the 60 s rotation. Read only the
+        # strip where the text sits: well under a second.
+        regions = {
+            "bottom": ("south", "100%x10%"),  # attribution, focused tile label
+            "clock": ("northeast", "25%x18%"),  # clock and date
+        }
+
+        # White text over a bright part of a photo needs a second look:
+        # as shot, and greyscale with only the brightest pixels kept, inverted.
+        variants = [[], ["-colorspace", "gray", "-threshold", "75%", "-negate"]]
+
+        def read(region):
+            gravity, size = regions[region]
+            shot = machine.out_dir / f"ocr-{region}.png"
+            machine.screenshot(str(shot))
+            texts = []
+            for index, variant in enumerate(variants):
+                path = shot.with_name(f"ocr-{region}-{index}.png")
+                subprocess.run(["${pkgs.imagemagick}/bin/magick", str(shot), "-gravity", gravity, "-crop", f"{size}+0+0", "+repage", *variant, str(path)], check=True)
+                texts.append(subprocess.run(
+                    ["${pkgs.tesseract}/bin/tesseract", str(path), "-", "--psm", "11"],
+                    check=True, capture_output=True, text=True,
+                ).stdout)
+            text = "\n".join(texts)
+            machine.log(f"OCR {region}: {' '.join(text.split())}")
+            return text
+
+        def wait_for_text(text, region="bottom", timeout=60):
+            retry(lambda _: text in read(region), timeout_seconds=timeout)
+
         def sky(path):
             pixel = subprocess.run(
                 ["${pkgs.imagemagick}/bin/magick", str(path), "-crop", "640x320+960+80", "-resize", "1x1!", "-format", "%[fx:r*255] %[fx:g*255] %[fx:b*255]", "info:"],
@@ -120,13 +149,13 @@ in {
         retry(lambda _: len(shown()) >= 1, timeout_seconds=60)
         machine.sleep(3)
         first = sky(screenshot("wallpaper-first"))
-        machine.wait_for_text("${word 0}")
+        wait_for_text("${word 0}")
         assert max(first) > 40, f"top of the screen is still the dark backdrop: {first}"
 
         retry(lambda _: len(shown()) >= 2, timeout_seconds=90)
         machine.sleep(3)
         second = sky(screenshot("wallpaper-second"))
-        machine.wait_for_text("${word 1}")
+        wait_for_text("${word 1}")
         assert sum(abs(a - b) for a, b in zip(first, second)) > 20, (first, second)
         assert "local:${samples}/1-" in shown()[0] and "local:${samples}/2-" in shown()[1], shown()
 
@@ -137,8 +166,8 @@ in {
 
         before = pids()
         machine.succeed("${specialisation "reloaded"}")
-        machine.wait_for_text("${renamed}")
-        machine.wait_for_text("Week")
+        wait_for_text("${renamed}")
+        wait_for_text("Week", "clock")
         assert pids() == before, "the launcher restarted instead of reloading"
         retry(lambda _: "mode Random" in journal(), timeout_seconds=10)
         machine.sleep(2)
@@ -150,7 +179,7 @@ in {
         machine.succeed("/run/current-system/specialisation/offline/bin/switch-to-configuration test")
         retry(lambda _: "${seeded.key}" in "\n".join(shown()[count:]), timeout_seconds=60)
         assert "source unreachable" in journal()
-        machine.wait_for_text("Seeded")
+        wait_for_text("Seeded")
         assert pids() == before, "the launcher restarted when going offline"
         machine.sleep(2)
         offline = sky(screenshot("wallpaper-offline"))
