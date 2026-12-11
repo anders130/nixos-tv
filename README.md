@@ -253,7 +253,7 @@ Every launcher and keyboard option with its type and default, generated from the
 | `tv.keyboard.chromiumFlags` | list of string | `lib.optionals config.tv.keyboard.enable [ "--enable-wayland-ime" "--wayland-text-input-version=3" ]` |
 | `tv.keyboard.enable` | boolean | `true` |
 | `tv.keyboard.hidePreview` | list of string | `[ ]` |
-| `tv.keyboard.layout` | one of "us", "de" | `"us"` |
+| `tv.keyboard.layout` | string matching the pattern [a-z]+ | `"us"` |
 | `tv.keyboard.optOut` | string | `"QT_IM_MODULE=compose GTK_IM_MODULE=gtk-im-context-simple"` |
 | `tv.keyboard.package` | package | `pkgs.callPackage ./pkgs/tv-keyboard.nix { }` |
 | `tv.keyboard.phone.allowFrom` | list of string | `[ "10.0.0.0/8" "172.16.0.0/12" "192.168.0.0/16" "fc00::/7" "fe80::/10" ]` |
@@ -275,6 +275,7 @@ Every launcher and keyboard option with its type and default, generated from the
 | `tv.keyboard.size.radius` | positive integer, meaning >0 | `16` |
 | `tv.keyboard.size.top` | positive integer, meaning >0 | `28` |
 | `tv.keyboard.size.unit` | positive integer, meaning >0 | `92` |
+| `tv.keyboard.variant` | string matching the pattern [a-z0-9_]* | `""` |
 | `tv.launcher.background.enable` | boolean | `true` |
 | `tv.launcher.background.freeze` | boolean | `true` |
 | `tv.launcher.background.max` | positive integer, meaning >0 | `3` |
@@ -451,7 +452,8 @@ How it works: `tv-keyboardd` (Rust, user unit `tv-keyboardd`) is the Wayland inp
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `tv.keyboard.enable` | `true` | run the keyboard |
-| `tv.keyboard.layout` | `"us"` | `"us"` or `"de"` (QWERTZ with ü, ö, ä, ß) |
+| `tv.keyboard.layout` | `"us"` | the XKB layout whose letters the grid shows (`"de"`, `"fr"`, `"cz"`, `"ru"`, …), generated from xkeyboard-config at build time: the three letter rows as on the keyboard, other letters of the layout (`ß`, `é`) on the shortest row or a row of their own above, the layout's currency on the symbols page; an unknown layout fails the build. The space bar shows the language, Done is translated for the common layouts |
+| `tv.keyboard.variant` | `""` | the XKB variant (`"dvorak"`, `"nodeadkeys"`) |
 | `tv.keyboard.size.*` | see the option reference above | key, gap, label and preview sizes in pixels of a 1080p screen |
 | `tv.keyboard.chromiumFlags` | read-only | the Chromium flags that turn on its Wayland text input (`--enable-wayland-ime --wayland-text-input-version=3`), empty when disabled |
 | `tv.keyboard.optOut` | read-only | environment assignments that keep an app off the system keyboard (`QT_IM_MODULE=compose GTK_IM_MODULE=gtk-im-context-simple`); use as `env ${config.tv.keyboard.optOut} <command>` |
@@ -479,7 +481,7 @@ Plain HTTP: the text crosses the LAN unencrypted (Wi-Fi encryption protects it f
 
 `nix build .#checks.x86_64-linux.keyboard-phone` runs a TV and a phone machine: the phone reads the address from the keyboard's state (and the QR code on screen is decoded and compared), loads the page, sends text into a Qt field, a Qt password field and a Chromium page (with and without Enter), and checks that wrong and used codes are refused, that nothing is typed without a focused field, that the port closes after the linger time, and that the text is in no log.
 
-`nix build .#checks.x86_64-linux.keyboard` types into a Qt field, a password field and a Chromium page with the D-pad (also the `de` layout), covers Home, a stopped panel and a killed daemon, and saves screenshots at 1440p and 1080p; `checks.tv-keyboard` and `checks.tv-keyboard-lint` run the daemon's unit tests and clippy.
+`nix build .#checks.x86_64-linux.keyboard` types into a Qt field, a password field and a Chromium page with the D-pad (also the generated `de` layout), covers Home, a stopped panel and a killed daemon, and saves screenshots at 1440p and 1080p; `checks.tv-keyboard` and `checks.tv-keyboard-lint` run the daemon's unit tests and clippy.
 
 ## Trial VM
 

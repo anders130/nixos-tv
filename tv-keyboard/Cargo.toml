@@ -16,3 +16,12 @@ wayland-protocols-misc = { version = "0.3", features = ["client"] }
 libc = "0.2"
 qrcode = { version = "0.14", default-features = false }
 rustix = { version = "1", features = ["event", "fs"] }
+xkbcommon = { version = "0.9.0", default-features = false, optional = true }
+
+[features]
+xkbcommon = ["dep:xkbcommon"]
+
+[[bin]]
+name = "tv-keyboard-layout"
+path = "src/bin/tv-keyboard-layout.rs"
+required-features = ["xkbcommon"]

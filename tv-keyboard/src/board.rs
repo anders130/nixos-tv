@@ -499,7 +499,7 @@ mod tests {
     use crate::keys::*;
 
     fn board() -> Board {
-        let mut b = Board::new(Layout::named("us").unwrap());
+        let mut b = Board::new(Layout::us());
         b.set_panel(true);
         b
     }
@@ -582,7 +582,7 @@ mod tests {
 
     #[test]
     fn no_panel_no_grab_until_a_panel_is_ready() {
-        let mut b = Board::new(Layout::named("us").unwrap());
+        let mut b = Board::new(Layout::us());
         assert!(b.activate(Field::default()).is_empty());
         assert_eq!(b.mode(), Mode::Off);
         assert_eq!(b.set_panel(true), vec![Effect::Grab]);
@@ -650,7 +650,7 @@ mod tests {
 
     #[test]
     fn shift_skips_eszett_and_symbols() {
-        let mut b = Board::new(Layout::named("de").unwrap());
+        let mut b = Board::new(crate::layout::tests::de());
         b.set_panel(true);
         b.activate(Field::default());
         let (_, shift) = b.layout().find(Action::Shift).unwrap();
@@ -680,7 +680,7 @@ mod tests {
 
     #[test]
     fn types_german_letters() {
-        let mut b = Board::new(Layout::named("de").unwrap());
+        let mut b = Board::new(crate::layout::tests::de());
         b.set_panel(true);
         b.activate(Field::default());
         assert_eq!(type_text(&mut b, "grüße"), "grüße");

@@ -1,7 +1,11 @@
 //! Keyboard layouts: rows of keys with widths in key units, and the D-pad
 //! geometry over them. Every row is centred in the layout's width.
+//!
+//! A layout is data (a [`Spec`]): the letter rows come from the XKB layout
+//! the system is configured with (`tv-keyboard-layout`, run by the NixOS
+//! module), the symbol rows are shared. `us` is built in as the fallback.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -39,42 +43,44 @@ const BACKSPACE_SYMBOLS: f32 = 2.0;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Layout {
-    pub name: &'static str,
+    pub name: String,
     /// Shown on the space bar.
-    pub language: &'static str,
+    pub language: String,
     /// The label of the key that submits (Return) and closes.
-    pub done: &'static str,
+    pub done: String,
     pub columns: f32,
     letters: Vec<Vec<Key>>,
     symbols: Vec<Vec<Key>>,
 }
 
-struct Spec {
-    name: &'static str,
-    language: &'static str,
-    done: &'static str,
-    letters: [&'static str; 3],
-    symbols: [&'static str; 3],
+/// A layout as data: each row a string of the characters it types. The last
+/// letter row gets Shift and Backspace, the last symbol row Backspace.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Spec {
+    pub name: String,
+    pub language: String,
+    pub done: String,
+    pub letters: Vec<String>,
+    pub symbols: Vec<String>,
 }
 
-const SPECS: &[Spec] = &[
-    Spec {
-        name: "us",
-        language: "English",
-        done: "Done",
-        letters: ["qwertyuiop", "asdfghjkl", "zxcvbnm"],
-        symbols: ["1234567890", "@#$%&-+()/", "=*\"':;!?"],
-    },
-    Spec {
-        name: "de",
-        language: "Deutsch",
-        done: "Fertig",
-        letters: ["qwertzuiopü", "asdfghjklöä", "yxcvbnmß"],
-        symbols: ["1234567890", "@#€%&-+()/", "=*\"':;!?"],
-    },
-];
+/// The digit and symbol rows every layout shares; `$` stands for the
+/// layout's currency.
+pub const SYMBOLS: [&str; 3] = ["1234567890", "@#$%&-+()/", "=*\"':;!?"];
 
-pub const NAMES: &[&str] = &["us", "de"];
+impl Spec {
+    pub fn us() -> Spec {
+        Spec {
+            name: "us".into(),
+            language: "English".into(),
+            done: "Done".into(),
+            letters: ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
+                .map(String::from)
+                .into(),
+            symbols: SYMBOLS.map(String::from).into(),
+        }
+    }
+}
 
 fn key(action: Action, width: f32) -> Key {
     Key { action, width }
@@ -98,37 +104,47 @@ fn width(row: &[Key]) -> f32 {
     row.iter().map(|k| k.width).sum()
 }
 
+/// The fewest columns that still leave the space bar wide.
+const MIN_COLUMNS: f32 = 10.0;
+
 impl Layout {
-    pub fn named(name: &str) -> Option<Layout> {
-        SPECS.iter().find(|s| s.name == name).map(Layout::build)
+    pub fn us() -> Layout {
+        Layout::build(&Spec::us()).expect("the us layout")
     }
 
-    fn build(spec: &Spec) -> Layout {
-        let [l1, l2, l3] = spec.letters;
-        let [s1, s2, s3] = spec.symbols;
-        let mut third = vec![key(Action::Shift, WIDE)];
-        third.extend(chars(l3));
-        third.push(key(Action::Backspace, WIDE));
-        let mut letters = vec![chars(l1), chars(l2), third];
-        let mut symbols_third = chars(s3);
-        symbols_third.push(key(Action::Backspace, BACKSPACE_SYMBOLS));
-        let mut symbols = vec![chars(s1), chars(s2), symbols_third];
+    pub fn build(spec: &Spec) -> Result<Layout, String> {
+        let name = &spec.name;
+        if spec.letters.is_empty() || spec.letters.iter().any(String::is_empty) {
+            return Err(format!("layout {name:?}: an empty letter row"));
+        }
+        if spec.symbols.is_empty() || spec.symbols.iter().any(String::is_empty) {
+            return Err(format!("layout {name:?}: an empty symbol row"));
+        }
+        let mut letters: Vec<Vec<Key>> = spec.letters.iter().map(|r| chars(r)).collect();
+        let last = letters.last_mut().expect("a letter row");
+        last.insert(0, key(Action::Shift, WIDE));
+        last.push(key(Action::Backspace, WIDE));
+        let mut symbols: Vec<Vec<Key>> = spec.symbols.iter().map(|r| chars(r)).collect();
+        symbols
+            .last_mut()
+            .expect("a symbol row")
+            .push(key(Action::Backspace, BACKSPACE_SYMBOLS));
         let columns = letters
             .iter()
             .chain(symbols.iter())
             .map(|r| width(r))
-            .fold(0.0, f32::max);
+            .fold(MIN_COLUMNS, f32::max);
         let fixed = width(&bottom(Layer::Letters, 0.0));
         letters.push(bottom(Layer::Symbols, columns - fixed));
         symbols.push(bottom(Layer::Letters, columns - fixed));
-        Layout {
-            name: spec.name,
-            language: spec.language,
-            done: spec.done,
+        Ok(Layout {
+            name: spec.name.clone(),
+            language: spec.language.clone(),
+            done: spec.done.clone(),
             columns,
             letters,
             symbols,
-        }
+        })
     }
 
     pub fn rows(&self, layer: Layer) -> &[Vec<Key>] {
@@ -207,19 +223,48 @@ impl Layout {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     fn us() -> Layout {
-        Layout::named("us").unwrap()
+        Layout::us()
+    }
+
+    /// What `tv-keyboard-layout de` writes.
+    pub(crate) fn de() -> Layout {
+        Layout::build(&Spec {
+            name: "de".into(),
+            language: "Deutsch".into(),
+            done: "Fertig".into(),
+            letters: ["qwertzuiopü", "asdfghjklöä", "yxcvbnmß"]
+                .map(String::from)
+                .into(),
+            symbols: ["1234567890", "@#€%&-+()/", "=*\"':;!?°"]
+                .map(String::from)
+                .into(),
+        })
+        .unwrap()
+    }
+
+    /// Czech: the letters of the digit row get a row of their own.
+    fn cz() -> Layout {
+        Layout::build(&Spec {
+            name: "cz".into(),
+            language: "Čeština".into(),
+            done: "Hotovo".into(),
+            letters: ["ěščřžýáíé", "qwertzuiopú", "asdfghjklů", "yxcvbnm"]
+                .map(String::from)
+                .into(),
+            symbols: SYMBOLS.map(String::from).into(),
+        })
+        .unwrap()
     }
 
     #[test]
-    fn every_named_layout_builds_with_equal_row_widths_at_most_columns() {
-        for name in NAMES {
-            let layout = Layout::named(name).unwrap();
+    fn every_layout_builds_with_equal_row_widths_at_most_columns() {
+        for layout in [us(), de(), cz()] {
+            let name = &layout.name;
             for layer in [Layer::Letters, Layer::Symbols] {
-                assert_eq!(layout.rows(layer).len(), 4, "{name}");
                 for row in layout.rows(layer) {
                     assert!(width(row) <= layout.columns + f32::EPSILON, "{name}");
                 }
@@ -227,7 +272,36 @@ mod tests {
                 assert!((width(last) - layout.columns).abs() < 1e-4, "{name}");
             }
         }
-        assert!(Layout::named("xx").is_none());
+        assert_eq!(us().rows(Layer::Letters).len(), 4);
+        assert_eq!(cz().rows(Layer::Letters).len(), 5);
+    }
+
+    #[test]
+    fn empty_rows_are_refused() {
+        let mut spec = Spec::us();
+        spec.letters.push(String::new());
+        assert!(
+            Layout::build(&spec)
+                .unwrap_err()
+                .contains("empty letter row")
+        );
+        let mut spec = Spec::us();
+        spec.symbols.clear();
+        assert!(Layout::build(&spec).is_err());
+    }
+
+    #[test]
+    fn shift_and_backspace_frame_the_last_letter_row() {
+        let layout = cz();
+        assert_eq!(layout.find(Action::Shift), Some((Layer::Letters, (3, 0))));
+        assert_eq!(
+            layout.find(Action::Backspace),
+            Some((Layer::Letters, (3, 8)))
+        );
+        assert_eq!(
+            layout.find(Action::Char('ř')),
+            Some((Layer::Letters, (0, 3)))
+        );
     }
 
     #[test]
@@ -241,7 +315,7 @@ mod tests {
 
     #[test]
     fn german_has_umlauts_and_eszett() {
-        let layout = Layout::named("de").unwrap();
+        let layout = de();
         for c in ['ü', 'ö', 'ä', 'ß', 'z', 'y'] {
             assert!(layout.find(Action::Char(c)).is_some(), "{c}");
         }

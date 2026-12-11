@@ -23,7 +23,7 @@ struct Held {
 
 fn fallback() -> Config {
     Config {
-        layout: Layout::named("us").expect("the us layout"),
+        layout: Layout::us(),
         quiet: Vec::new(),
         phone: Default::default(),
         raw: json!({"layout": "us"}),

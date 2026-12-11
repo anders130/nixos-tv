@@ -2,7 +2,7 @@
 //! and the theme and sizes the shell draws with. Read once at start; the
 //! NixOS activation restarts the daemon when a switch changes it.
 
-use crate::layout::Layout;
+use crate::layout::{Layout, Spec};
 use crate::phone::Cidr;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -59,13 +59,28 @@ pub fn path() -> PathBuf {
         .unwrap_or_else(|| DEFAULT_PATH.into())
 }
 
+/// The layout: `layoutFile` (the grid `tv-keyboard-layout` generated, which
+/// the NixOS module writes), else `layout` as a grid or the name `"us"`.
+fn layout(raw: &Value) -> Result<Layout, String> {
+    if let Some(path) = raw.get("layoutFile").and_then(Value::as_str) {
+        let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+        let spec: Spec = serde_json::from_str(&text).map_err(|e| format!("{path}: {e}"))?;
+        return Layout::build(&spec);
+    }
+    match raw.get("layout").ok_or("no layout")? {
+        Value::String(name) if name == "us" => Ok(Layout::us()),
+        Value::String(name) => Err(format!(
+            "unknown layout {name:?}: only us is built in, the NixOS module generates the others"
+        )),
+        grid => {
+            Layout::build(&serde_json::from_value::<Spec>(grid.clone()).map_err(|e| e.to_string())?)
+        }
+    }
+}
+
 pub fn parse(text: &str) -> Result<Config, String> {
     let raw: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
-    let name = raw
-        .get("layout")
-        .and_then(Value::as_str)
-        .ok_or("no layout")?;
-    let layout = Layout::named(name).ok_or_else(|| format!("unknown layout {name:?}"))?;
+    let layout = layout(&raw)?;
     let phone = phone(raw.get("phone"))?;
     let quiet = raw
         .get("hidePreview")
@@ -132,8 +147,8 @@ mod tests {
 
     #[test]
     fn parses_layout_and_keeps_the_rest() {
-        let config = parse(r#"{"version":1,"layout":"de","theme":{"font":"Inter"}}"#).unwrap();
-        assert_eq!(config.layout.name, "de");
+        let config = parse(r#"{"version":1,"layout":"us","theme":{"font":"Inter"}}"#).unwrap();
+        assert_eq!(config.layout.name, "us");
         assert_eq!(config.raw["theme"]["font"], "Inter");
         assert!(config.quiet.is_empty());
         let config = parse(r#"{"layout":"us","hidePreview":["org.moonfin.linux"]}"#).unwrap();
@@ -155,6 +170,34 @@ mod tests {
         assert_eq!(config.phone.host, None);
         assert!(parse(r#"{"layout":"us","phone":{"allow":["nope"]}}"#).is_err());
         assert!(parse(r#"{"layout":"us","phone":{"port":70000}}"#).is_err());
+    }
+
+    #[test]
+    fn generated_layouts_load_from_a_file_or_inline() {
+        let grid = r#"{"name":"de","language":"Deutsch","done":"Fertig","letters":["qwertzuiopü","asdfghjklöä","yxcvbnmß"],"symbols":["1234567890","@#€%&-+()/","=*\"':;!?°"]}"#;
+        let inline = parse(&format!(r#"{{"layout":{grid}}}"#)).unwrap();
+        assert_eq!(
+            (inline.layout.name.as_str(), inline.layout.columns),
+            ("de", 11.0)
+        );
+        let path =
+            std::env::temp_dir().join(format!("tv-keyboard-layout-{}.json", std::process::id()));
+        std::fs::write(&path, grid).unwrap();
+        let text = serde_json::json!({"layout": "de", "layoutFile": path}).to_string();
+        let loaded = parse(&text);
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(loaded.unwrap().layout, inline.layout);
+        assert!(
+            parse(r#"{"layoutFile":"/nonexistent.json"}"#)
+                .unwrap_err()
+                .contains("nonexistent")
+        );
+        assert!(
+            parse(
+                r#"{"layout":{"name":"x","language":"","done":"","letters":[],"symbols":["1"]}}"#
+            )
+            .is_err()
+        );
     }
 
     #[test]

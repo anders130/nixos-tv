@@ -1,3 +1,4 @@
+pub mod arrange;
 pub mod board;
 pub mod config;
 pub mod focus;

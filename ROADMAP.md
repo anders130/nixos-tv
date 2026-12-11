@@ -2,10 +2,6 @@
 
 Planned work, roughly in order. Nothing here is promised.
 
-## Keyboard layouts
-- Configured through Nix only (`tv.keyboard.layout`, maybe a `layouts` list); no runtime switch needed.
-- `us` and `de` exist. Goal: cover many layouts generically by generating the key grid from XKB data (xkeyboard-config symbols: base and shift level of the letter and digit keys) instead of hand-written specs in `tv-keyboard/src/layout.rs`, keeping the current panel look.
-
 ## x86_64 (old laptop or PC)
 - Aspect `pc` (graphics + VA-API, lid and power handling), an example host and an installable x86 image (USB/SSD).
 - Output selection: `tv.display.output` (connector or priority list; `null` = auto: prefer external HDMI/DP, disable the internal panel, fall back on unplug), plus a screen choice in Settings → Display with a Keep?/countdown.

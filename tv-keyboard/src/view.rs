@@ -30,8 +30,8 @@ fn key(board: &Board, action: Action, width: f32) -> KeyView {
         Action::Switch(Layer::Symbols) => ("switch", "?123".into()),
         Action::Switch(Layer::Letters) => ("switch", "ABC".into()),
         Action::Backspace => ("backspace", String::new()),
-        Action::Space => ("space", layout.language.into()),
-        Action::Enter => ("enter", layout.done.into()),
+        Action::Space => ("space", layout.language.clone()),
+        Action::Enter => ("enter", layout.done.clone()),
     };
     KeyView { label, kind, width }
 }
@@ -108,7 +108,7 @@ mod tests {
     use crate::layout::Layout;
 
     fn shown(field: Field) -> Board {
-        let mut b = Board::new(Layout::named("us").unwrap());
+        let mut b = Board::new(Layout::us());
         b.set_panel(true);
         b.activate(field);
         b
@@ -207,7 +207,7 @@ mod tests {
 
     #[test]
     fn a_quiet_app_gets_no_preview_until_the_field_is_left() {
-        let mut b = Board::new(Layout::named("us").unwrap());
+        let mut b = Board::new(Layout::us());
         b.set_panel(true);
         b.set_quiet(true);
         b.activate(Field {
