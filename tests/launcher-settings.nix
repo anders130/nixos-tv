@@ -6,6 +6,6 @@
 in
     pkgs.runCommand "launcher-settings" {nativeBuildInputs = [pkgs.jq];} ''
         diff <(jq -S 'del(.apps)' ${rendered}) <(jq -S . ${./fixtures/launcher.json})
-        diff <(jq -c '[.apps[] | [.id, .order]]' ${rendered}) <(echo '[["youtube",10],["moonfin",20],["moonlight",40],["zdf",50],["phone",60],["cast",70]]')
+        diff <(jq -c '[.apps[].id]' ${rendered}) <(echo '["youtube","moonfin","moonlight","zdf","phone","cast"]')
         touch $out
     ''

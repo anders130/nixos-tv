@@ -15,7 +15,7 @@
             };
         });
     in
-        lib.mkIf config.services.keyd.enable {
+        lib.mkIf (config.services.keyd.enable && lib.any (app: app.id == "moonlight") config.tv.launcher.apps) {
             users = {
                 groups.keyd = {};
                 users.tv.extraGroups = ["keyd"];

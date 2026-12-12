@@ -30,6 +30,7 @@
         virtualisation.qemu.options = ["-vga none -device virtio-gpu-pci"];
         environment.sessionVariables.WLR_RENDERER = "pixman";
         tv.apps = lib.mkForce (apps (_: name: name));
+        tv.launcher.apps = lib.attrNames config.tv.apps;
         specialisation = {
             reloaded.configuration = {
                 tv = {

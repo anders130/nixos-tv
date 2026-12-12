@@ -42,16 +42,15 @@ in {
     in {
         imports = with aspects; [kiosk];
         tv = {
+            launcher.apps = ["a" "video"];
             apps = lib.mkForce {
                 a = {
                     name = "App A";
                     command = "${pkgs.foot}/bin/foot --app-id=dummy-a";
-                    order = 1;
                 };
                 video = {
                     name = "Video";
                     command = "${pkgs.mpv}/bin/mpv --vo=wlshm --hwdec=no --ao=null --loop=inf --wayland-app-id=test-video av://lavfi:testsrc2=size=640x360:rate=10";
-                    order = 2;
                 };
             };
             launcher.wallpaper.sources = lib.mkForce [

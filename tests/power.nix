@@ -12,18 +12,18 @@
             libraries = [pkgs.python3Packages.evdev];
             flakeIgnore = ["E501"];
         } (builtins.readFile ./remote-device.py);
-        app = id: order: {
+        app = id: {
             name = "App ${lib.toUpper id}";
             command = "${pkgs.foot}/bin/foot --app-id=dummy-${id}";
-            inherit order;
         };
     in {
         imports = with aspects; [kiosk remote];
         tv = {
             volume.mode = "cec";
+            launcher.apps = ["a" "b"];
             apps = lib.mkForce {
-                a = app "a" 1;
-                b = app "b" 2;
+                a = app "a";
+                b = app "b";
             };
             launcher.wallpaper.enable = false;
         };

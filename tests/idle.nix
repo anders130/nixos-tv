@@ -17,6 +17,7 @@ in {
         systemd.user.services.tv-launcher.environment.QT_QUICK_BACKEND = "software";
         tv = {
             apps = lib.mkForce (lib.mapAttrs (id: app: app // {command = "while :; do :; done & exec ${pkgs.foot}/bin/foot --app-id=dummy-${id}";}) self.nixosConfigurations.tv-vm.config.tv.apps);
+            launcher.apps = map (app: app.id) self.nixosConfigurations.tv-vm.config.tv.launcher.apps;
             launcher.wallpaper.sources = lib.mkForce [
                 {
                     type = "local";

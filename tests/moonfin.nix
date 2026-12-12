@@ -5,6 +5,7 @@
 
     nodes.machine = {aspects, ...}: {
         imports = with aspects; [kiosk vm-display];
+        tv.launcher.apps = ["youtube" "moonfin" "moonlight" "zdf" "phone" "cast"];
         virtualisation = {
             memorySize = 4096;
             cores = 2;

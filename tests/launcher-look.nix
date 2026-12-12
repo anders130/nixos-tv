@@ -11,6 +11,7 @@ let
         virtualisation.qemu.options = ["-vga none -device virtio-gpu-pci,xres=${toString config.tv.display.width},yres=${toString config.tv.display.height}"];
         environment.sessionVariables.WLR_RENDERER = "pixman";
         tv.apps = lib.mkForce (lib.mapAttrs (id: app: app // {command = "${pkgs.coreutils}/bin/sleep 120; exec ${pkgs.foot}/bin/foot --app-id=dummy-${id}";}) (apps self));
+        tv.launcher.apps = builtins.filter (id: config.tv.apps ? ${id}) (map (app: app.id) self.nixosConfigurations.tv-vm.config.tv.launcher.apps);
         systemd.user.services.tv-launcher.environment.QT_QUICK_BACKEND = "software";
         system.stateVersion = "26.11";
     };

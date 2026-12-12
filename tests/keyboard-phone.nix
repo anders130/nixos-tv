@@ -28,6 +28,7 @@ in {
             };
             environment.sessionVariables.WLR_RENDERER = "pixman";
             tv.keyboard.phone.linger = 10;
+            tv.launcher.apps = lib.attrNames config.tv.apps;
             tv.apps = lib.mkForce {
                 qt = {
                     name = "Qt field";

@@ -8,7 +8,6 @@
         keyboard
         keys
         launcher
-        locale
         moonfin
         moonlight
         mpv

@@ -71,10 +71,9 @@
         tv = {
             apps = let
                 dummy = id: "${pkgs.foot}/bin/foot --app-id=dummy-${id}";
-                extra = id: order: {
+                extra = id: {
                     name = "Dummy ${lib.toUpper id}";
                     command = dummy id;
-                    inherit order;
                 };
             in
                 lib.mkForce (lib.mapAttrs (id: app:
@@ -83,12 +82,13 @@
                     else app // {command = dummy id;})
                 self.nixosConfigurations.tv-vm.config.tv.apps
                 // {
-                    d = extra "d" 40;
-                    e = extra "e" 50;
-                    s = extra "s" 45;
+                    d = extra "d";
+                    e = extra "e";
+                    s = extra "s";
                     # starts slowly (the spinner check opens it, third tile)
-                    slow = extra "slow" 30 // {command = "${pkgs.coreutils}/bin/sleep 60; exec ${dummy "slow"}";};
+                    slow = extra "slow" // {command = "${pkgs.coreutils}/bin/sleep 60; exec ${dummy "slow"}";};
                 });
+            launcher.apps = ["youtube" "moonfin" "slow" "d" "moonlight" "s" "e" "zdf" "phone" "cast"];
             launcher.wallpaper.sources = lib.mkForce [
                 {
                     type = "local";

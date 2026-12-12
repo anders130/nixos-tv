@@ -23,7 +23,6 @@
             };
         in {
             tv.apps.moonlight = {
-                order = 40;
                 name = "Moonlight";
                 command = lib.getExe launch;
                 description = "Stream games from your PC with Sunshine";

@@ -36,7 +36,6 @@
             };
 
             config.tv.apps.${cast.app} = {
-                order = 70;
                 name = "Cast";
                 command = "exec ${lib.escapeShellArgs player} --input-ipc-server=$XDG_RUNTIME_DIR/${cast.socket}";
                 description = "Videos and pictures sent from a phone app over DLNA";

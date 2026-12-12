@@ -38,7 +38,6 @@
         };
 
         config.tv.apps.youtube = {
-            order = 10;
             name = "YouTube";
             command = "exec env DBUS_SESSION_BUS_ADDRESS=unix:path=/dev/null ${pkgs.chromium}/bin/chromium ${lib.escapeShellArgs flags} --user-data-dir=$HOME/.local/share/tv/youtube ${lib.escapeShellArg cfg.url}";
             description = "Videos, music and channels on the big screen";

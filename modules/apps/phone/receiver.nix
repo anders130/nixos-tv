@@ -51,11 +51,12 @@
                 runOnAvailable = "${lib.getExe' config.tv.launcher.package "tv-launch"} ${stream.app}";
             };
         };
-    in {
-        networking.firewall.allowedTCPPorts = [stream.port];
-        systemd.user.services.tv-phone-receiver = service "1s" {
-            description = "Phone screen receiver (RTSP)";
-            serviceConfig.ExecStart = "${lib.getExe mediamtx} ${(pkgs.formats.yaml {}).generate "mediamtx.yml" settings}";
+    in
+        lib.mkIf (lib.any (app: app.id == stream.app) config.tv.launcher.apps) {
+            networking.firewall.allowedTCPPorts = [stream.port];
+            systemd.user.services.tv-phone-receiver = service "1s" {
+                description = "Phone screen receiver (RTSP)";
+                serviceConfig.ExecStart = "${lib.getExe mediamtx} ${(pkgs.formats.yaml {}).generate "mediamtx.yml" settings}";
+            };
         };
-    };
 }

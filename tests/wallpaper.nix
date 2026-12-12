@@ -45,6 +45,7 @@ in {
         systemd.user.services.tv-launcher.environment.QT_QUICK_BACKEND = "software";
         tv = {
             apps = lib.mkForce (apps (_: name: name));
+            launcher.apps = map (app: app.id) self.nixosConfigurations.tv-vm.config.tv.launcher.apps;
             launcher.wallpaper = {
                 sources = [
                     {

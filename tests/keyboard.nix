@@ -15,6 +15,7 @@ let
             qemu.options = ["-vga none -device virtio-gpu-pci,xres=${toString config.tv.display.width},yres=${toString config.tv.display.height}"];
         };
         environment.sessionVariables.WLR_RENDERER = "pixman";
+        tv.launcher.apps = lib.attrNames config.tv.apps;
         tv.apps = lib.mkForce {
             qt = {
                 name = "Qt field";

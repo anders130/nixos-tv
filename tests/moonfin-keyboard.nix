@@ -9,6 +9,7 @@
         ...
     }: {
         imports = with aspects; [kiosk vm-display];
+        tv.launcher.apps = ["youtube" "moonfin" "moonlight" "zdf" "phone" "cast"];
         virtualisation = {
             memorySize = 6144;
             diskSize = 4096;

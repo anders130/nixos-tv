@@ -12,7 +12,7 @@ outputs.nix          flake-parts + import-tree over hosts/ and modules/
 hosts/
   tv-vm/             den host tv-vm (x86_64): the trial and test VM (disk, VM size, QEMU devices)
 modules/
-  kiosk/             aspect kiosk = cast (+ renderer), chromium (tv.chromium.flags), cursor (tv.cursor), display (tv.display.mode, tv.ui.renderLoop), keyboard (+ size, services, phone), keyring, keys, launcher (+ tiles, clock, wallpaper, theme, layout, services, rendering, lite, settings, screensaver), locale, moonfin (tv.moonfin.environment), moonlight, mpv (tv.mpv.flags, tv.mpv.cache), phone (+ receiver), power (tv.power, tv.cec), session, sway, volume (+ cec), youtube (tv.youtube.h264Only), zdf
+  kiosk/             aspect kiosk = cast (+ renderer), chromium (tv.chromium.flags), cursor (tv.cursor), display (tv.display.mode, tv.ui.renderLoop), keyboard (+ size, services, phone), keyring, keys, launcher (+ tiles, clock, wallpaper, theme, layout, services, rendering, lite, settings, screensaver), moonfin (tv.moonfin.environment), moonlight, mpv (tv.mpv.flags, tv.mpv.cache), phone (+ receiver), power (tv.power, tv.cec), session, sway, volume (+ cec), youtube (tv.youtube.h264Only), zdf
   apps/              tiles: moonfin, moonlight (+ settings, sway), youtube, zdf, phone (+ receiver), cast (+ renderer)
   vm/                aspects vm-display (tv.display), vm-logs (tv.vmLogs) and vm-phone
   hardware/          aspect raspberry: sd-image, Pi substituter, nixos-raspberrypi input; aspect diag (tv-diag); aspect remote (key map preset)
@@ -20,13 +20,33 @@ modules/
   meta/flake/        flake wiring, checks, devShell, nixosModules, the tv-vm app
 pkgs/                callPackage files used by modules and tests
 tests/               NixOS tests (checks.x86_64-linux.*)
+templates/default/   the flake template (nix flake init -t github:anders130/nixos-tv): a Pi 5 and a PC host
 tv-shell/            the launcher: tv-launcherd, tv-launch, tv-home (Rust, src/) and its Quickshell UI (qml/)
 tv-keyboard/         the on-screen keyboard: tv-keyboardd (Rust input method, src/) and its Quickshell panel (qml/)
 ```
 
 A host selects aspects in `den.aspects.<host>.includes`. Inputs are declared next to the module that uses them (`flake-file.inputs.<name>`); after adding or changing one, run `nix run .#write-flake`. A refactor is behavior-preserving when `nix eval .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath` is unchanged.
 
+## Getting started
+
+Start a flake of your own from the template, with a Raspberry Pi 5 host (`living-room`) and an x86_64 PC host (`pc`):
+
+```
+mkdir my-tv && cd my-tv
+nix flake init -t github:anders130/nixos-tv
+git init && git add .
+```
+
+- `common.nix`: what both TVs share: time zone (nixos-tv sets none, so NixOS uses UTC), the on-screen keyboard layout (`tv.keyboard.layout`), the apps on the launcher, in tile order (`tv.launcher.apps`).
+- `living-room.nix`: the Pi 5 with the recommended settings (see Raspberry Pi 5). Build the SD card image with `nix build .#nixosConfigurations.living-room.config.system.build.sdImage` and write it to a card.
+- `pc.nix`: a PC or laptop with NixOS installed. On that machine run `nixos-generate-config --show-hardware-config > hardware-configuration.nix`, `git add` it, then `nixos-rebuild switch --flake .#pc`.
+- The remote: both hosts use the preset for the ZhenYe remote (`nixosModules.remote`); for another one drop it and set `tv.remote` (see Remote).
+
+To try the kiosk before installing it anywhere, see Trial VM. `checks.x86_64-linux.template` evaluates both template hosts.
+
 ## Use it in your own flake
+
+The modules work in a plain `nixosSystem`, without den (`checks.x86_64-linux.nixos-module`).
 
 ```nix
 {
@@ -42,10 +62,11 @@ A host selects aspects in `den.aspects.<host>.includes`. Inputs are declared nex
         nixos-tv.nixosModules.remote     # key map preset for the ZhenYe remote (or set tv.remote)
         nixos-raspberrypi.nixosModules.raspberry-pi-5.base
         nixos-raspberrypi.nixosModules.raspberry-pi-5.display-vc4
-        {
+        ({config, ...}: {
+          tv.launcher.apps = with config.tv.apps; [youtube moonfin cast]; # tiles, in this order
           tv.volume.mode = "cec";
           system.stateVersion = "26.11";
-        }
+        })
       ];
     };
   };
@@ -56,13 +77,12 @@ A host selects aspects in `den.aspects.<host>.includes`. Inputs are declared nex
 
 ### Out-of-tree apps
 
-Apps that live in other repositories plug in through `tv.apps.<id>` (the same option the built-in tiles use; see Launcher): a NixOS module of their own sets the tile and its command, and can use `tv.ui.environment` (Qt Quick settings) and `tv-home` (back to the launcher):
+Apps that live in other repositories plug in through `tv.apps.<id>` (the same option the built-in tiles use; see Launcher): a NixOS module of their own defines the tile and its command, the host lists it in `tv.launcher.apps` like a built-in app, and can use `tv.ui.environment` (Qt Quick settings) and `tv-home` (back to the launcher):
 
 ```nix
 {config, lib, pkgs, ...}: {
   tv.apps.my-app = {
     name = "My App";
-    order = 35;
     color = "#3b82f6";
     icon = "${pkgs.my-app}/share/icons/hicolor/256x256/apps/my-app.png";
     command = "exec env ${lib.escapeShellArgs (lib.mapAttrsToList (n: v: "${n}=${v}") config.tv.ui.environment)} ${lib.getExe pkgs.my-app}";
@@ -158,7 +178,7 @@ Checking it on the Pi: `journalctl --user -u tv-power` (standby, wake, why, CEC 
 
 ## Launcher
 
-The home screen is a Quickshell window (app_id `tv.launcher`, user unit `tv-launcher`, QML in `tv-shell/qml/`) fed by the daemon `tv-launcherd` (user unit `tv-launcherd`, Rust in `tv-shell/src/`) over a JSON-lines socket (`$XDG_RUNTIME_DIR/tv-launcherd.sock`). It leaves the screen to the wallpaper: the clock top right and one compact row of 16:9 tiles at the bottom left (the focused one enlarged, ringed and glowing in its colour, the others dimmed) with the focused app's name under its tile; Left/Right move, OK opens. Apps are `tv.apps.<id> = { name; command; order; ... }`, shown by `order` (default 100; YouTube 10, Moonfin 20, Moonlight 40, ZDF 50, Phone 60, Cast 70), then id. Each app takes optional presentation fields: `description` (kept in the config, not shown on the home screen), `color` (`#rrggbb` brand color for the card and the backdrop) and `icon` (a PNG, drawn centered on the card). Missing fields fall back to a neutral color and the name's first letter. The YouTube, ZDF, Phone (Android) and Cast (DLNA) logos are Simple Icons SVGs (CC0, `pkgs/simple-icons.nix`) rendered to PNG at build time; Moonfin uses the icon its release ships. `nix build .#checks.x86_64-linux.launcher-look` boots the launcher with these apps and saves screenshots.
+The home screen is a Quickshell window (app_id `tv.launcher`, user unit `tv-launcher`, QML in `tv-shell/qml/`) fed by the daemon `tv-launcherd` (user unit `tv-launcherd`, Rust in `tv-shell/src/`) over a JSON-lines socket (`$XDG_RUNTIME_DIR/tv-launcherd.sock`). It leaves the screen to the wallpaper: the clock top right and one compact row of 16:9 tiles at the bottom left (the focused one enlarged, ringed and glowing in its colour, the others dimmed) with the focused app's name under its tile; Left/Right move, OK opens. The apps that can be installed are `tv.apps.<id> = { name; command; ... }` (nixos-tv defines youtube, moonfin, moonlight, zdf, phone and cast there); the ones on the launcher are listed in `tv.launcher.apps`, in tile order, like `environment.systemPackages`: `tv.launcher.apps = with config.tv.apps; [youtube moonfin cast];` (ids as strings work too; lists from several modules are concatenated; empty by default, so a host gets no apps until it lists them). Each app takes optional presentation fields: `description` (kept in the config, not shown on the home screen), `color` (`#rrggbb` brand color for the card and the backdrop) and `icon` (a PNG, drawn centered on the card). Missing fields fall back to a neutral color and the name's first letter. What a built-in app runs in the background exists only while it is listed (Cast: the DLNA renderer and its ports; Phone: the RTSP receiver and its port; Moonlight: the per-app remote keys). The YouTube, ZDF, Phone (Android) and Cast (DLNA) logos are Simple Icons SVGs (CC0, `pkgs/simple-icons.nix`) rendered to PNG at build time; Moonfin uses the icon its release ships. `nix build .#checks.x86_64-linux.launcher-look` boots the launcher with these apps and saves screenshots.
 
 OK asks the daemon to launch the app when it is let go (`tv-launch <id>` does the same from a shell; Home runs `tv-home`, which asks the daemon to bring the launcher back, or does it itself through sway when the daemon does not answer). Each app runs as its own transient user unit `tv-app-<id>` (described as `tv-app:<id>`). Launches are serialized with a lock in `$XDG_RUNTIME_DIR`; an unknown id is an error and leaves the running apps alone. Apps stay alive in the background (`tv.launcher.background`, on by default): Home, or opening another app, takes the app on screen off it and freezes its processes (the cgroup freezer on the unit's delegated `app` subgroup, so systemd's own `ExecStop`/`ExecStopPost` never run frozen and an app killed while frozen still ends cleanly; `ExecStop` is `tv-home --thaw`, and the daemon thaws before every stop, so apps get SIGTERM and save; no CPU at all while frozen; media pauses and goes on where it was once thawed, so YouTube keeps playing), and opening it again thaws it and shows its window at once, without a start. An app with `tv.apps.<id>.background = false`, any app with `background.enable = false`, and an app that has no window yet stop instead; with `background.freeze = false` background apps keep running unfrozen. At most `background.max` (default 3) apps run at once: a cold start first stops the least recently opened ones (a normal stop, so apps save on SIGTERM). A tile whose app is alive has a small dot under it. Holding OK on a tile (`theme.motion.longPress`, 600 ms; the shell times the press from key down to key up and ignores the key repeats) opens a small menu above it instead: Open, and for an app alive in the background Close (the same stop as an eviction: thawed first, then SIGTERM, so an app can save its state; the dot goes) and Restart (Close, then a fresh start); Up/Down move, OK chooses, Back closes the menu. `tv-launch --close <id>` and `tv-launch --restart <id>` do the same from a shell (socket requests `close` and `restart`, answered with `closed` and `launched`). When an app's unit ends by itself (the app quit or crashed), its `ExecStopPost` (`tv-home --gone <id>`) tells the daemon, which forgets it, brings the launcher back if that app was on screen, and starts it afresh next time. An app that is still starting is left alone when opened again. From the moment a start is decided until the app's window is on screen, the launcher marks the tile as starting: the tile pulses with a spinner and the name under it reads "Starting <name>…". Pressing OK on that tile again is ignored. Sway keeps the launcher on the workspace `home` and maps every new app window on the workspace `apps`, which lives on a virtual output (`HEADLESS-1`, created at session start, its name in `TV_LAUNCHERD_BACKSTAGE`) where the app renders as usual but out of sight, so an app coming up (an empty first frame, leaving and re-entering fullscreen, a resize; Moonfin does all three) is never on screen. The `assign` rule matches every window by its shell (`[shell=".*"]`), not by its app id, so a window that maps before it has an app id goes backstage too; and the daemon follows sway's window events and moves any window other than the launcher off the launcher's workspace to the backstage, so the launcher never shares the screen with an app tiled next to it. An app unit's late `gone` (from its `ExecStopPost`) is ignored once a new unit of that app runs, and each start is tracked on its own, so a Restart, or Close and then OK, shows the new window like any start. The daemon moves the window to the app's own workspace `app-<id>` on the screen once it is fullscreen and has kept its place for 0.3 s while the virtual output shows more than black (a tiny `grim` grab), or for 1.5 s whatever it shows, or 8 s after it appeared at the latest. The mark goes away when the app is on screen, or when its unit stops (Home, or the app failed). `nix build .#checks.x86_64-linux.launch` records the screen and the window events while Moonfin and a dummy app start and come back from the background, and fails on a black frame, a launcher that leaves fullscreen, an app shown before it is fullscreen, a slow return from the background or a wrong eviction. A failed launch is shown for a few seconds at the top of the screen, and so is OK while the shell has lost the daemon. The clock is formatted by the daemon (chrono strftime, so `%-d` and `%V` work) and sent each minute.
 
@@ -249,7 +269,6 @@ Every launcher and keyboard option with its type and default, generated from the
 | `tv.apps.<name>.description` | string | `""` |
 | `tv.apps.<name>.icon` | null or absolute path | `null` |
 | `tv.apps.<name>.name` | string | (required) |
-| `tv.apps.<name>.order` | signed integer | `100` |
 | `tv.keyboard.chromiumFlags` | list of string | `lib.optionals config.tv.keyboard.enable [ "--enable-wayland-ime" "--wayland-text-input-version=3" ]` |
 | `tv.keyboard.enable` | boolean | `true` |
 | `tv.keyboard.hidePreview` | list of string | `[ ]` |
@@ -276,13 +295,13 @@ Every launcher and keyboard option with its type and default, generated from the
 | `tv.keyboard.size.top` | positive integer, meaning >0 | `28` |
 | `tv.keyboard.size.unit` | positive integer, meaning >0 | `92` |
 | `tv.keyboard.variant` | string matching the pattern [a-z0-9_]* | `""` |
+| `tv.launcher.apps` | list of (an entry of tv.apps or its id) | `[ ]` |
 | `tv.launcher.background.enable` | boolean | `true` |
 | `tv.launcher.background.freeze` | boolean | `true` |
 | `tv.launcher.background.max` | positive integer, meaning >0 | `3` |
 | `tv.launcher.clock.dateFormat` | string | `"%A, %-d %B"` |
 | `tv.launcher.clock.enable` | boolean | `true` |
 | `tv.launcher.clock.format` | string | `"%H:%M"` |
-| `tv.launcher.hide` | list of string | `[ ]` |
 | `tv.launcher.layout.attribution.bottom` | unsigned integer, meaning >=0 | `36` |
 | `tv.launcher.layout.bottom` | unsigned integer, meaning >=0 | `100` |
 | `tv.launcher.layout.card.height` | unsigned integer, meaning >=0 | `144` |
@@ -649,7 +668,7 @@ A Raspberry Pi 3 Model B (1 GB, VideoCore IV) runs the same kiosk with nixos-ras
 | look | `tv.launcher.lite = true` |
 | browser | `tv.chromium.flags` (below), `tv.youtube.h264Only = true` |
 | streaming | mpv cache for Cast (`tv.mpv.cache`); not for Phone, a live mirror |
-| Moonfin | hide it (`tv.launcher.hide = ["moonfin"]`) or try `tv.moonfin.environment.GDK_GL = "gles"` |
+| Moonfin | leave it out of `tv.launcher.apps` or try `tv.moonfin.environment.GDK_GL = "gles"` |
 | services | no ModemManager, systemd-oomd, xdg portals or documentation |
 | network | Wi-Fi power saving off (`networking.networkmanager.wifi.powersave = false`) |
 | logs | persistent journal capped at 64 MB (16 MB in RAM) |

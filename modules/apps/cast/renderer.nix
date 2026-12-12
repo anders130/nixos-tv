@@ -29,14 +29,15 @@
                 "Videos and pictures open here by themselves"
             ];
         };
-    in {
-        networking.firewall = {
-            allowedTCPPorts = [cfg.port];
-            allowedUDPPorts = [cast.ssdp];
+    in
+        lib.mkIf (lib.any (app: app.id == cast.app) config.tv.launcher.apps) {
+            networking.firewall = {
+                allowedTCPPorts = [cfg.port];
+                allowedUDPPorts = [cast.ssdp];
+            };
+            systemd.user.services.tv-cast-renderer = service "2s" {
+                description = "DLNA media renderer";
+                serviceConfig.ExecStart = "${lib.getExe renderer} ${(pkgs.formats.json {}).generate "tv-cast.json" settings}";
+            };
         };
-        systemd.user.services.tv-cast-renderer = service "2s" {
-            description = "DLNA media renderer";
-            serviceConfig.ExecStart = "${lib.getExe renderer} ${(pkgs.formats.json {}).generate "tv-cast.json" settings}";
-        };
-    };
 }

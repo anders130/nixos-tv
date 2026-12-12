@@ -26,7 +26,6 @@
         };
 
         config.tv.apps.zdf = {
-            order = 50;
             name = "ZDF";
             command = "exec env DBUS_SESSION_BUS_ADDRESS=unix:path=/dev/null ${pkgs.chromium}/bin/chromium ${lib.escapeShellArgs flags} --user-data-dir=$HOME/.local/share/tv/zdf ${lib.escapeShellArg config.tv.zdf.url}";
             description = "ZDF Mediathek: live TV, series, films and documentaries";

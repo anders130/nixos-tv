@@ -69,7 +69,6 @@
             };
 
             config.tv.apps.${stream.app} = {
-                order = 60;
                 name = "Phone";
                 command = "exec ${lib.getExe (pkgs.callPackage ../../../pkgs/tv-phone.nix {})} ${(pkgs.formats.json {}).generate "tv-phone.json" screen}";
                 description = "Mirror an Android phone's screen with ScreenStream";

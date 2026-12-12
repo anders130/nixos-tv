@@ -32,7 +32,6 @@
 
         config.tv = {
             apps.moonfin = {
-                order = 20;
                 name = "Moonfin";
                 command = lib.getExe launch;
                 description = "Jellyfin, Emby and Plex in one TV client";

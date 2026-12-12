@@ -18,6 +18,8 @@
                     fsType = "ext4";
                 };
                 system.stateVersion = "26.11";
+                time.timeZone = "Europe/Berlin";
+                tv.launcher.apps = with config.tv.apps; [youtube moonfin moonlight zdf phone cast];
 
                 hardware.graphics.enable = true;
 
