@@ -15,7 +15,7 @@ modules/
   kiosk/             aspect kiosk = cast (+ renderer), chromium (tv.chromium.flags), cursor (tv.cursor), display (tv.display.mode, tv.ui.renderLoop), keyboard (+ size, services, phone), keyring, keys, launcher (+ tiles, clock, wallpaper, theme, layout, services, rendering, lite, settings, screensaver), moonfin (tv.moonfin.environment), moonlight, mpv (tv.mpv.flags, tv.mpv.cache), phone (+ receiver), power (tv.power, tv.cec), session, sway, volume (+ cec), youtube (tv.youtube.h264Only), zdf
   apps/              tiles: moonfin, moonlight (+ settings, sway), youtube, zdf, phone (+ receiver), cast (+ renderer)
   vm/                aspects vm-display (tv.display), vm-logs (tv.vmLogs) and vm-phone
-  hardware/          aspect raspberry: sd-image, Pi substituter, nixos-raspberrypi input; aspect diag (tv-diag); aspect remote (key map preset)
+  hardware/          aspect raspberry: sd-image, Pi substituter, nixos-raspberrypi input; aspects pc (VA-API, lid) and pc-image (UEFI disk image); aspect diag (tv-diag); aspect remote (key map preset)
   network/           aspects wifi (NetworkManager profile from tv.wifi.environmentFile), ssh (tv.ssh.authorizedKeys)
   meta/flake/        flake wiring, checks, devShell, nixosModules, the tv-vm app
 pkgs/                callPackage files used by modules and tests
@@ -39,7 +39,7 @@ git init && git add .
 
 - `common.nix`: what both TVs share: time zone (nixos-tv sets none, so NixOS uses UTC), the on-screen keyboard layout (`tv.keyboard.layout`), the apps on the launcher, in tile order (`tv.launcher.apps`).
 - `living-room.nix`: the Pi 5 with the recommended settings (see Raspberry Pi 5). Build the SD card image with `nix build .#nixosConfigurations.living-room.config.system.build.sdImage` and write it to a card.
-- `pc.nix`: a PC or laptop with NixOS installed. On that machine run `nixos-generate-config --show-hardware-config > hardware-configuration.nix`, `git add` it, then `nixos-rebuild switch --flake .#pc`.
+- `pc.nix`: an x86_64 PC or laptop (UEFI). Build its disk image with `nix build .#nixosConfigurations.pc.config.system.build.image`, write `result/nixos-tv.img` to its disk (or a USB stick) and boot it; no installer and no `hardware-configuration.nix` (see PC). Later updates: `nixos-rebuild switch --flake .#pc --target-host root@pc` (with `nixosModules.ssh`).
 - The remote: both hosts use the preset for the ZhenYe remote (`nixosModules.remote`); for another one drop it and set `tv.remote` (see Remote).
 
 To try the kiosk before installing it anywhere, see Trial VM. `checks.x86_64-linux.template` evaluates both template hosts.
@@ -73,7 +73,7 @@ The modules work in a plain `nixosSystem`, without den (`checks.x86_64-linux.nix
 }
 ```
 
-`nixosModules`: `default` (the kiosk: launcher, keyboard, every tile), `raspberry` (nixos-raspberrypi's sd-image plus `tv-diag`; for hosts built with nixos-raspberrypi's `lib.nixosSystem`), `remote` (the key map of one remote, see Remote), `wifi` (a declarative Wi-Fi profile from `tv.wifi.environmentFile`, a file with `WIFI_SSID=` and `WIFI_PSK=` lines kept out of the Nix store, e.g. a sops-nix or agenix template), `ssh` (OpenSSH for root with `tv.ssh.authorizedKeys` only; empty, the default, means no SSH).
+`nixosModules`: `default` (the kiosk: launcher, keyboard, every tile), `raspberry` (nixos-raspberrypi's sd-image plus `tv-diag`; for hosts built with nixos-raspberrypi's `lib.nixosSystem`), `pc` (an x86_64 PC or laptop, see PC), `pc-image` (its disk as a UEFI image, see PC), `remote` (the key map of one remote, see Remote), `wifi` (a declarative Wi-Fi profile from `tv.wifi.environmentFile`, a file with `WIFI_SSID=` and `WIFI_PSK=` lines kept out of the Nix store, e.g. a sops-nix or agenix template), `ssh` (OpenSSH for root with `tv.ssh.authorizedKeys` only; empty, the default, means no SSH).
 
 ### Out-of-tree apps
 
@@ -630,6 +630,22 @@ Aspect `display` (`modules/kiosk/display.nix`), part of `kiosk`:
 | `tv.ui.renderLoop` | `"threaded"` (aspect `vm-display`: `"basic"`) | Qt Quick's render loop for the launcher, the keyboard and Qt apps that take `tv.ui.environment`. `threaded` renders, and draws an app's embedded video, on a thread of its own, so work in the UI thread does not cost frames; `basic` is for virtio-gl, which does not throttle frames to the display. Animations follow the clock either way (`QSG_USE_SIMPLE_ANIMATION_DRIVER`), so a missed frame skips ahead instead of slowing the animation down |
 
 `tv.youtube.h264Only` (default `false`; recommended on a Raspberry Pi) loads a small extension (`pkgs/youtube-h264.{nix,js}`, like h264ify) into the YouTube Chromium that answers "no" for VP8, VP9 and AV1 in `MediaSource.isTypeSupported`, `canPlayType` and `mediaCapabilities.decodingInfo`, so YouTube streams H.264, which a CPU decodes several times more cheaply; YouTube offers H.264 up to 1080p. `nix build .#checks.x86_64-linux.youtube` checks the answers on a local page (and, as a control, that Chromium itself still reports VP9 from a worker, which the extension does not reach). `tv.youtube.url` (default `https://www.youtube.com/tv`) is the page the tile opens.
+
+## PC
+
+An x86_64 PC or laptop with Intel or AMD graphics. `nixosModules.pc`:
+
+| Setting | Why |
+| --- | --- |
+| `hardware.graphics` with `intel-media-driver` (iHD, Broadwell and later) and `intel-vaapi-driver` (i965, older); AMD through Mesa | video decoding through VA-API (`vainfo` shows what the GPU decodes) |
+| `tv.chromium.flags`: `--enable-features=AcceleratedVideoDecodeLinuxGL` | Chromium (YouTube, ZDF) decodes on the GPU; off by default on Linux |
+| `tv.mpv.flags`: `--hwdec=auto-safe` | mpv (Phone, Cast) decodes on the GPU where it can, in software otherwise |
+| logind ignores the lid and the sleep keys | a laptop on a shelf keeps running with its lid closed; standby is `tv.power`'s |
+| firmware, microcode, initrd modules for NVMe, SATA, USB, SD and virtio | one image boots on most PCs, and in a VM |
+
+`nixosModules.pc-image` makes the configuration a UEFI disk image (nixpkgs' `disk-image.nix`): root and ESP by label, systemd-boot with the removable-media loader (no NVRAM entry needed), and a root partition that grows to the disk on first boot. `nix build .#nixosConfigurations.<host>.config.system.build.image`, write `result/nixos-tv.img` to the disk with `dd` and boot; the same configuration updates the box later with `nixos-rebuild`. It replaces `hardware-configuration.nix`: do not use both. `checks.x86_64-linux.pc-image` boots the image with OVMF on a larger disk and waits for the launcher.
+
+Not verified on real hardware yet: VA-API decoding in Chromium and mpv, laptops with the lid closed, NVIDIA (not supported: no VA-API through Mesa). Output selection and CEC on PCs are planned (`ROADMAP.md`).
 
 ## Raspberry Pi 5
 

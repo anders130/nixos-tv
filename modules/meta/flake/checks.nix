@@ -49,8 +49,8 @@ in {
                     ]
                     (pkgs.runCommand "nixos-module" {toplevel = builtins.unsafeDiscardStringContext config.system.build.toplevel.drvPath;} "echo $toplevel > $out");
                 # The template's hosts (templates/default, module lists as in
-                # its flake.nix) evaluate against this flake; the PC gets a
-                # stand-in for its hardware-configuration.nix.
+                # its flake.nix) evaluate against this flake, the PC with its
+                # disk image.
                 template = let
                     template = ../../../templates/default;
                     common = [self.nixosModules.default self.nixosModules.remote (template + "/common.nix")];
@@ -58,14 +58,9 @@ in {
                         modules =
                             common
                             ++ [
+                                self.nixosModules.pc
+                                self.nixosModules.pc-image
                                 (template + "/pc.nix")
-                                {
-                                    nixpkgs.hostPlatform = "x86_64-linux";
-                                    fileSystems."/" = {
-                                        device = "/dev/sda1";
-                                        fsType = "ext4";
-                                    };
-                                }
                             ];
                     };
                     living-room = inputs.nixos-raspberrypi.lib.nixosSystem {
@@ -83,8 +78,9 @@ in {
                 in
                     pkgs.runCommand "template" {
                         pc = drv pc;
+                        pcImage = builtins.unsafeDiscardStringContext pc.config.system.build.image.drvPath;
                         livingRoom = drv living-room;
-                    } "echo $pc $livingRoom > $out";
+                    } "echo $pc $pcImage $livingRoom > $out";
                 # Grids generated from xkeyboard-config: the generator still
                 # works, de matches the old hand-written grid, cz and fr get a
                 # row of their own for the letters of the digit row.
@@ -102,7 +98,7 @@ in {
                         touch $out
                     '';
             }
-            // lib.genAttrs ["vm-logs-dir" "launcher-settings"] (name: import (tests + "/${name}.nix") {inherit pkgs self;})
+            // lib.genAttrs ["vm-logs-dir" "launcher-settings" "pc-image"] (name: import (tests + "/${name}.nix") {inherit pkgs self;})
             // lib.genAttrs ["cast" "idle" "keyboard" "keyboard-phone" "kiosk" "launch" "launcher-look" "moonfin" "moonfin-keyboard" "moonlight" "phone" "power" "settings" "volume" "wallpaper" "youtube" "zdf"] (name:
                 pkgs.testers.runNixOSTest {
                     imports = [(tests + "/${name}.nix")];

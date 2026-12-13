@@ -1,12 +1,5 @@
-# An x86_64 PC or laptop. Disks and kernel modules come from
-# hardware-configuration.nix (nixos-generate-config).
+# An x86_64 PC or laptop (nixosModules.pc and pc-image do the hardware).
 {
+  nixpkgs.hostPlatform = "x86_64-linux";
   networking.hostName = "pc";
-
-  boot.loader = {
-    systemd-boot.enable = true;
-    efi.canTouchEfiVariables = true;
-  };
-
-  hardware.graphics.enable = true;
 }

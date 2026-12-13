@@ -33,17 +33,19 @@
       ];
     };
 
-    # An x86_64 PC or laptop with NixOS installed. On the machine:
-    #   nixos-generate-config --show-hardware-config > hardware-configuration.nix
-    #   git add hardware-configuration.nix
-    #   nixos-rebuild switch --flake .#pc
+    # An x86_64 PC or laptop (UEFI). Disk image:
+    #   nix build .#nixosConfigurations.pc.config.system.build.image
+    # Write result/nixos-tv.img to the PC's disk (or a USB stick) and boot it;
+    # the root partition grows to the disk. Updates, over SSH (see common.nix):
+    #   nixos-rebuild switch --flake .#pc --target-host root@pc
     nixosConfigurations.pc = nixpkgs.lib.nixosSystem {
       modules = [
         nixos-tv.nixosModules.default
         nixos-tv.nixosModules.remote # key map of the ZhenYe remote; for another one drop it and set tv.remote
+        nixos-tv.nixosModules.pc # Intel/AMD graphics with video decoding, lid
+        nixos-tv.nixosModules.pc-image # the disk: UEFI image, root grows on first boot
         ./common.nix
         ./pc.nix
-        ./hardware-configuration.nix
       ];
     };
   };
