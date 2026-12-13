@@ -2,9 +2,6 @@
 
 Planned work, roughly in order. Nothing here is promised.
 
-## x86_64 (old laptop or PC)
-- CEC on PCs where possible: auto-detect `/dev/cec*` (DP→HDMI adapters with drm_dp_cec), Pulse-Eight USB-CEC (`inputattach --pulse8-cec`), physical address from EDID. Plain laptop HDMI usually has no CEC.
-
 ## Raspberry Pi 5
 - Measure on real hardware.
 - Hardware HEVC decoding via the Raspberry Pi FFmpeg + mpv; check Chromium's GPU path (`tv-diag`, SwiftShader fallback).

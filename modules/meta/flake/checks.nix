@@ -99,7 +99,7 @@ in {
                     '';
             }
             // lib.genAttrs ["vm-logs-dir" "launcher-settings" "pc-image"] (name: import (tests + "/${name}.nix") {inherit pkgs self;})
-            // lib.genAttrs ["cast" "display-output" "idle" "keyboard" "keyboard-phone" "kiosk" "launch" "launcher-look" "moonfin" "moonfin-keyboard" "moonlight" "phone" "power" "settings" "volume" "wallpaper" "youtube" "zdf"] (name:
+            // lib.genAttrs ["cast" "cec-pulse8" "display-output" "idle" "keyboard" "keyboard-phone" "kiosk" "launch" "launcher-look" "moonfin" "moonfin-keyboard" "moonlight" "phone" "power" "settings" "volume" "wallpaper" "youtube" "zdf"] (name:
                 pkgs.testers.runNixOSTest {
                     imports = [(tests + "/${name}.nix")];
                     node.specialArgs = {

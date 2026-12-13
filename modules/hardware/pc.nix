@@ -4,10 +4,13 @@
         # video decoding (VA-API), firmware, the disk controllers a generic
         # image needs, and a laptop that keeps running with its lid closed.
         pc.nixos = {
+            config,
             lib,
             pkgs,
             ...
-        }: {
+        }: let
+            pulse8 = config.boot.kernelPackages.callPackage ../../pkgs/pulse8-cec.nix {};
+        in {
             hardware = {
                 enableRedistributableFirmware = lib.mkDefault true;
                 cpu = {
@@ -43,6 +46,29 @@
             tv.mpv.flags = ["--hwdec=auto-safe"];
 
             environment.systemPackages = [pkgs.libva-utils];
+
+            # CEC (with tv.power.cec, i.e. tv.volume.mode = "cec"): a
+            # DisplayPort-to-HDMI adapter with CEC needs nothing here (the
+            # kernel's drm_dp_cec makes it a /dev/cec* that knows the
+            # screen's address). A Pulse-Eight USB-CEC adapter (USB
+            # 2548:1001 or 1002) needs its driver, built out of tree, and
+            # inputattach to bind its serial port, from udev when it is
+            # plugged in; tv-cec gives it the address from the EDID of the
+            # screen showing the picture.
+            boot.extraModulePackages = lib.mkIf config.tv.power.cec.enable [pulse8];
+            boot.kernelModules = lib.mkIf config.tv.power.cec.enable ["serport"];
+            services.udev.extraRules = lib.mkIf config.tv.power.cec.enable ''
+                SUBSYSTEM=="tty", KERNEL=="ttyACM[0-9]*", ATTRS{idVendor}=="2548", ATTRS{idProduct}=="1001|1002", ENV{ID_MM_DEVICE_IGNORE}="1", TAG+="systemd", ENV{SYSTEMD_WANTS}+="tv-pulse8-cec@%k.service"
+            '';
+            systemd.services."tv-pulse8-cec@" = lib.mkIf config.tv.power.cec.enable {
+                description = "Pulse-Eight USB-CEC adapter on /dev/%I";
+                bindsTo = ["dev-%i.device"];
+                after = ["dev-%i.device"];
+                serviceConfig = {
+                    ExecStart = "${pkgs.linuxConsoleTools}/bin/inputattach --pulse8-cec /dev/%I";
+                    Restart = "on-failure";
+                };
+            };
         };
 
         # The PC's disk as a UEFI image (nixpkgs' disk-image module): root
