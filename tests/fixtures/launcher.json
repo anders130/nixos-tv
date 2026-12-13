@@ -56,7 +56,8 @@
   },
   "settings": {
     "display": {
-      "mode": null
+      "mode": null,
+      "output": []
     },
     "enable": true,
     "idleStandby": 0,

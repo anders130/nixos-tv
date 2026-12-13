@@ -3,7 +3,6 @@
 Planned work, roughly in order. Nothing here is promised.
 
 ## x86_64 (old laptop or PC)
-- Output selection: `tv.display.output` (connector or priority list; `null` = auto: prefer external HDMI/DP, disable the internal panel, fall back on unplug), plus a screen choice in Settings → Display with a Keep?/countdown.
 - CEC on PCs where possible: auto-detect `/dev/cec*` (DP→HDMI adapters with drm_dp_cec), Pulse-Eight USB-CEC (`inputattach --pulse8-cec`), physical address from EDID. Plain laptop HDMI usually has no CEC.
 
 ## Raspberry Pi 5

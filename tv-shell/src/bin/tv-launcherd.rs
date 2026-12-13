@@ -6,7 +6,7 @@ use tv_launcherd::config::{self, Config};
 use tv_launcherd::hub::Hub;
 use tv_launcherd::launch::Limits;
 use tv_launcherd::server::Daemon;
-use tv_launcherd::settings::Settings;
+use tv_launcherd::settings::{Settings, display};
 use tv_launcherd::sway::Sway;
 use tv_launcherd::units::Systemd;
 use tv_launcherd::watch::Watch;
@@ -74,6 +74,10 @@ fn main() -> std::io::Result<()> {
         thread::spawn(move || starting::watch(&hub, &Systemd::from_env(), &Sway::from_env()));
     }
     thread::spawn(|| guard::run(&Sway::from_env()));
+    {
+        let settings = settings.clone();
+        thread::spawn(move || display::watch(&Sway::from_env(), &settings));
+    }
     {
         let hub = hub.clone();
         thread::spawn(move || clock::run(&hub));

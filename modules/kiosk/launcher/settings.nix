@@ -53,16 +53,20 @@
                     inherit (config.tv.screensaver) enable;
                     delay = toSeconds config.tv.screensaver.delay;
                 };
-                display.mode = config.tv.display.mode;
+                display = {
+                    inherit (config.tv.display) mode;
+                    output = lib.toList (lib.defaultTo [] config.tv.display.output);
+                };
                 wifi.profiles = lib.mapAttrsToList (name: profile: profile.connection.id or name) nm.ensureProfiles.profiles;
                 volume = config.tv.volume.mode;
             };
 
-            # The saved resolution, at sway's start and after every reload
-            # (which brings back the configured one first).
-            environment.etc."tv/sway.conf".text = lib.mkIf (shows "display") (lib.mkAfter ''
+            # The screen (tv.display.output), and the saved choices of the
+            # Display section, at sway's start and after every reload (which
+            # brings back the configured mode first).
+            environment.etc."tv/sway.conf".text = lib.mkAfter ''
                 exec_always ${launcher}/bin/tv-settings display
-            '');
+            '';
 
             security.polkit = lib.mkIf (shows "wifi") {
                 enable = true;

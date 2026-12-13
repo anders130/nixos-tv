@@ -24,6 +24,9 @@ pub struct Prefs {
     /// A sway mode, `1920x1080@60.000Hz`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub display_mode: Option<String>,
+    /// The screen chosen on the settings page (a sway output name).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub display_output: Option<String>,
 }
 
 pub fn path() -> PathBuf {
@@ -73,6 +76,9 @@ pub struct Defaults {
     pub screensaver_delay: u64,
     /// tv.display.mode.
     pub display_mode: Option<String>,
+    /// tv.display.output: the outputs to show on, first connected wins;
+    /// empty: an external screen before a built-in panel.
+    pub display_output: Vec<String>,
     /// Wi-Fi profiles from the NixOS configuration (cannot be forgotten).
     pub wifi_profiles: Vec<String>,
     /// tv.volume.mode.
@@ -89,6 +95,7 @@ impl Default for Defaults {
             screensaver: false,
             screensaver_delay: 600,
             display_mode: None,
+            display_output: Vec::new(),
             wifi_profiles: Vec::new(),
             volume: "local".into(),
         }
@@ -129,6 +136,10 @@ impl Defaults {
                 .pointer("/display/mode")
                 .and_then(Value::as_str)
                 .map(str::to_owned),
+            display_output: match settings.pointer("/display/output") {
+                Some(Value::String(name)) => vec![name.clone()],
+                list => strings(list),
+            },
             wifi_profiles: strings(settings.pointer("/wifi/profiles")),
             volume: settings
                 .get("volume")
@@ -276,6 +287,7 @@ mod tests {
             screensaver: Some(false),
             screensaver_delay: Some(60),
             display_mode: Some("1280x720@60.000Hz".into()),
+            display_output: None,
         };
         let e = effective(&defaults(), &prefs);
         assert_eq!(e.idle_standby, 120);

@@ -28,6 +28,16 @@
                     Give the refresh rate: without it sway takes the highest one the screen offers at that size (often 120 Hz).
                 '';
             };
+            display.output = mkOption {
+                type = types.nullOr (types.either types.str (types.listOf types.str));
+                default = null;
+                example = ["HDMI-A-1" "DP-1"];
+                description = ''
+                    The screen to show the picture on (a sway output name, `swaymsg -t get_outputs`), or a list of them: the first one connected wins, the others are turned off.
+                    `null`: an external screen (HDMI, DisplayPort) before a laptop's own panel (eDP, LVDS, DSI).
+                    A screen plugged in or out picks again; the settings page (Display) can choose another one.
+                '';
+            };
             ui = {
                 renderLoop = mkOption {
                     type = types.enum (lib.attrNames loops);
