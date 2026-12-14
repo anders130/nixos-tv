@@ -230,6 +230,8 @@
                     serviceConfig = {
                         Type = "oneshot";
                         ExecStart = lib.getExe cecAddress;
+                        # A new hot-plug restarts it.
+                        SuccessExitStatus = "SIGTERM";
                     };
                 };
                 services.tv-standby-cpu = lib.mkIf (cfg.standbyGovernor != null) {

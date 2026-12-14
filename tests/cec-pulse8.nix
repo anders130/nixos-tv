@@ -112,5 +112,17 @@
             wait_power_log("wake: the TV switched to this input")
             machine.wait_until_succeeds("grep -q '^4f:82:20:00$' /var/lib/cec.log", timeout=30)
             print(power_log())
+
+        with subtest("tv-diag: a summary first, the CEC bus, the screen"):
+            report = machine.succeed("tv-diag")
+            print(report)
+            summary = report.split("=====")[2]
+            assert "ok  CEC: the TV answers on /dev/cec0 (we are 2.0.0.0, logical 4" in summary, summary
+            assert "--  screen: TV on card0-Virtual-1, CEC address 2.0.0.0" in summary, summary
+            # The VM has neither a video decoder nor a GPU.
+            assert "!!  video: no hardware decoder found" in summary, summary
+            assert "!!  GL: software rendering" in summary, summary
+            assert "===== CEC =====" in report and "===== audio =====" in report and "===== boot =====" in report
+            machine.fail("tv-diag 2>&1 | grep -i -E 'unbound variable|syntax error|command not found'")
     '';
 }

@@ -15,7 +15,7 @@ modules/
   kiosk/             aspect kiosk = cast (+ renderer), chromium (tv.chromium.flags), cursor (tv.cursor), display (tv.display.mode, tv.ui.renderLoop), keyboard (+ size, services, phone), keyring, keys, launcher (+ tiles, clock, wallpaper, theme, layout, services, rendering, lite, settings, screensaver), moonfin (tv.moonfin.environment), moonlight, mpv (tv.mpv.flags, tv.mpv.cache), phone (+ receiver), power (tv.power, tv.cec), session, sway, volume (+ cec), youtube (tv.youtube.h264Only), zdf
   apps/              tiles: moonfin, moonlight (+ settings, sway), youtube, zdf, phone (+ receiver), cast (+ renderer)
   vm/                aspects vm-display (tv.display), vm-logs (tv.vmLogs) and vm-phone
-  hardware/          aspect raspberry: sd-image, Pi substituter, nixos-raspberrypi input; aspects pc (VA-API, lid) and pc-image (UEFI disk image); aspect diag (tv-diag); aspect remote (key map preset)
+  hardware/          aspect raspberry: sd-image, Pi substituter, nixos-raspberrypi input; aspects pc (VA-API, lid, CEC adapters) and pc-image (UEFI disk image); aspect diag (tv-diag, in raspberry and pc); aspect remote (key map preset)
   network/           aspects wifi (NetworkManager profile from tv.wifi.environmentFile), ssh (tv.ssh.authorizedKeys)
   meta/flake/        flake wiring, checks, devShell, nixosModules, the tv-vm app
 pkgs/                callPackage files used by modules and tests
@@ -73,7 +73,7 @@ The modules work in a plain `nixosSystem`, without den (`checks.x86_64-linux.nix
 }
 ```
 
-`nixosModules`: `default` (the kiosk: launcher, keyboard, every tile), `raspberry` (nixos-raspberrypi's sd-image plus `tv-diag`; for hosts built with nixos-raspberrypi's `lib.nixosSystem`), `pc` (an x86_64 PC or laptop, see PC), `pc-image` (its disk as a UEFI image, see PC), `remote` (the key map of one remote, see Remote), `wifi` (a declarative Wi-Fi profile from `tv.wifi.environmentFile`, a file with `WIFI_SSID=` and `WIFI_PSK=` lines kept out of the Nix store, e.g. a sops-nix or agenix template), `ssh` (OpenSSH for root with `tv.ssh.authorizedKeys` only; empty, the default, means no SSH).
+`nixosModules`: `default` (the kiosk: launcher, keyboard, every tile), `raspberry` (nixos-raspberrypi's sd-image plus `tv-diag`; for hosts built with nixos-raspberrypi's `lib.nixosSystem`), `pc` (an x86_64 PC or laptop plus `tv-diag`, see PC), `pc-image` (its disk as a UEFI image, see PC), `remote` (the key map of one remote, see Remote), `wifi` (a declarative Wi-Fi profile from `tv.wifi.environmentFile`, a file with `WIFI_SSID=` and `WIFI_PSK=` lines kept out of the Nix store, e.g. a sops-nix or agenix template), `ssh` (OpenSSH for root with `tv.ssh.authorizedKeys` only; empty, the default, means no SSH).
 
 ### Out-of-tree apps
 
@@ -633,6 +633,21 @@ Aspect `display` (`modules/kiosk/display.nix`), part of `kiosk`:
 
 `tv.youtube.h264Only` (default `false`; recommended on a Raspberry Pi) loads a small extension (`pkgs/youtube-h264.{nix,js}`, like h264ify) into the YouTube Chromium that answers "no" for VP8, VP9 and AV1 in `MediaSource.isTypeSupported`, `canPlayType` and `mediaCapabilities.decodingInfo`, so YouTube streams H.264, which a CPU decodes several times more cheaply; YouTube offers H.264 up to 1080p. `nix build .#checks.x86_64-linux.youtube` checks the answers on a local page (and, as a control, that Chromium itself still reports VP9 from a worker, which the extension does not reach). `tv.youtube.url` (default `https://www.youtube.com/tv`) is the page the tile opens.
 
+## Diagnosis: `tv-diag`
+
+Every Pi and PC host (aspects `raspberry` and `pc` include aspect `diag`, `modules/hardware/diag.nix`, script in `pkgs/tv-diag.sh`) has `tv-diag`, a read-only report without secrets (no environment, Wi-Fi SSID dropped, `apikey`/`token`/`password` values redacted). Run it on the first boot of new hardware and attach it to bug reports:
+
+```
+ssh root@<host> tv-diag > tv-diag.txt
+ssh root@<host> TV_DIAG_SINCE=-6h TV_DIAG_LINES=60 tv-diag > tv-diag.txt
+```
+
+It starts with a summary: `ok` for what works, `!!` for what to look at, `--` for information. For example: the model, CPU and RAM; the GL renderer (`!!` for llvmpipe or a SwiftShader fallback in Chromium); the hardware video decoders (VA-API profiles on a PC, V4L2 decoders on a Pi, `!!` without any); the screen and its CEC address from the EDID; whether the TV answers over CEC (`!!` with the usual menu names of CEC when it does not); the PipeWire output; whether the remote (`tv.remote.ids`) is connected; the gateway ping; under-voltage and throttling (Pi); the CPU package's power draw (RAPL, PC); OOM kills, I/O errors, failed units and core dumps.
+
+The details follow: `vcgencmd get_throttled` with its bits decoded (under-voltage, frequency cap, throttling, now and since boot) plus temperature, clocks, voltage and the firmware's `arm_freq`/`core_freq`/`gpu_mem` (Pi); DMI vendor, product and firmware (PC); sleep states and suspend/resume lines; CPU governor and frequency, load and pressure (PSI); memory, zram, swap, earlyoom kills and kernel OOM kills; the top processes by CPU and by RSS; the GL driver (`eglinfo` surfaceless), the launcher's renderer (the launcher runs with `QSG_INFO=1`) and the GPU/GL/hwdec lines of the apps' logs; `vainfo` per render node and the compressed formats of every V4L2 device; every connector with status and the EDID's manufacturer, product, CEC address and TMDS limits, sway's outputs and windows; every CEC adapter (`cec-ctl`) with a topology scan of the bus (`cec-ctl -S`: it polls every address and asks the devices for name, vendor and power state; the only thing tv-diag sends) and the CEC lines of tv-power, tv-volume and tv-cec-address; the sound cards, the ELD of HDMI sinks (what the TV says it can play) and PipeWire's devices and sinks; input devices, keyd's matches and the remote's USB wakeup; addresses, Wi-Fi bit rate, signal and power saving, gateway ping; the root mount, the disks, the SD card, `vmstat` (I/O wait, swapping) and I/O errors; failed system and user units; the last problems of every `tv-app-*`, `tv-launcher*`, `tv-keyboard*` unit, app exits and core dumps; boot time. `TV_DIAG_SINCE` (default `-2d`) and `TV_DIAG_LINES` (default 25) bound the journal excerpts.
+
+`checks.x86_64-linux.cec-pulse8` runs it in the VM: the summary has the CEC answer of the emulated TV, the screen with its CEC address, and the `!!` lines a VM must have (no video decoder, llvmpipe).
+
 ## PC
 
 An x86_64 PC or laptop with Intel or AMD graphics. `nixosModules.pc`:
@@ -702,17 +717,6 @@ A Raspberry Pi 3 Model B (1 GB, VideoCore IV) runs the same kiosk with nixos-ras
 | audio | WirePlumber rule preferring the HDMI sink |
 
 Options made for it (all defaults keep other hosts unchanged): `tv.chromium.flags` (YouTube and ZDF), `tv.mpv.flags` (Phone and Cast), `tv.mpv.cache` (Cast only), `tv.moonlight.codec` (`auto`, `h264`, `hevc`), `tv.launcher.softwareRendering` (sets `QT_QUICK_BACKEND=software` for every user unit: launcher, keyboard, Moonlight), `tv.launcher.lite` (see below), `tv.moonfin.environment` (variables for Moonfin only).
-
-#### Diagnosis: `tv-diag`
-
-Every Pi host (aspect `raspberry` includes aspect `diag`, `modules/hardware/diag.nix`, script in `pkgs/tv-diag.nix`) has `tv-diag`, a read-only report without secrets (no environment, Wi-Fi SSID dropped, `apikey`/`token`/`password` values redacted):
-
-```
-ssh root@<host> tv-diag > tv-diag.txt
-ssh root@<host> TV_DIAG_SINCE=-6h TV_DIAG_LINES=60 tv-diag > tv-diag.txt
-```
-
-It prints `vcgencmd get_throttled` with its bits decoded (under-voltage, frequency cap, throttling, now and since boot) plus temperature, clocks, voltage and the firmware's `arm_freq`/`core_freq`/`gpu_mem`; CPU governor and frequency, load and pressure (PSI); memory, zram, swap, earlyoom kills and kernel OOM kills; the top processes by CPU and by RSS; the GL driver (`eglinfo` surfaceless), the launcher's renderer (the launcher runs with `QSG_INFO=1` on the Pi hosts) and the GPU/GL/hwdec lines of the apps' logs; sway's output mode and windows; addresses, Wi-Fi bit rate, signal and power saving, gateway ping; the root mount, the SD card, `vmstat` (I/O wait, swapping) and MMC errors; failed system and user units; the last problems of every `tv-app-*`, `tv-launcher*`, `tv-keyboard*` unit, app exits and core dumps; boot time. `TV_DIAG_SINCE` (default `-2d`) and `TV_DIAG_LINES` (default 25) bound the journal excerpts.
 
 #### Why these settings
 
