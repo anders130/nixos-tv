@@ -24,6 +24,7 @@
                 wakeOnTvOn = if cfg.wakeOnTvOn then 1 else 0;
                 tvOffOnShutdown = if cfg.tvOffOnShutdown then 1 else 0;
                 cpuUnit = lib.optionalString (cfg.standbyGovernor != null) cpuUnit;
+                suspendAfter = lib.optionalString (cfg.suspendAfter != null) (toString (cfg.suspendAfter * 60));
                 retry = 60;
                 keys = lib.optionalString remoteKeys "${config.tv.launcher.package}/bin/tv-cec-keys ${remoteId}";
             };
@@ -64,7 +65,7 @@
         # keyd turns a long press of the power key into this one.
         menuKey = "XF86WakeUp";
         bind = key: command: "bindsym --locked --inhibited --no-repeat ${key} exec ${power} ${command}";
-        halt = ["reboot" "power-off"];
+        halt = ["reboot" "power-off"] ++ lib.optional (cfg.suspendAfter != null) "suspend";
         loginActions = lib.concatMap (a: ["org.freedesktop.login1.${a}" "org.freedesktop.login1.${a}-multiple-sessions" "org.freedesktop.login1.${a}-ignore-inhibit"]) halt;
         # After a hot-plug (another HDMI input, another TV) an adapter that
         # does not know its physical address (Pulse-Eight) gets it again
@@ -141,6 +142,12 @@
                 default = null;
                 description = "Minutes without input after which the box goes to standby (not while a video plays, which inhibits idle); null: never. The settings page may choose another value at run time (tv.settings).";
             };
+            suspendAfter = mkOption {
+                type = types.nullOr types.ints.unsigned;
+                default = null;
+                example = 30;
+                description = "Minutes in standby after which the box suspends to RAM (0: right away); a key of the remote wakes it (USB wakeup is enabled for tv.remote), and the TV comes on with it. While suspended the box does not follow the TV over CEC (wakeOnTvOn, power status). null: never suspend; standby only powers the outputs off.";
+            };
             standbyGovernor = mkOption {
                 type = types.nullOr types.str;
                 default = "powersave";
@@ -195,17 +202,25 @@
                 };
                 # The kernel's own CEC key device (bus 0x1e) maps OK to
                 # KEY_OK, which has no keysym; tv-cec-keys takes over.
-                udev.extraRules = lib.mkIf cfg.cec.enable (''
+                udev.extraRules = lib.mkMerge [
+                    (lib.mkIf cfg.cec.enable (''
                         SUBSYSTEM=="cec", KERNEL=="cec[0-9]*", GROUP="video", MODE="0660"
                         # A hot-plug: tv-cec-address (above).
                         SUBSYSTEM=="drm", ACTION=="change", ENV{HOTPLUG}=="1", RUN+="${config.systemd.package}/bin/systemctl --no-block restart tv-cec-address.service"
                     ''
                     + lib.optionalString remoteKeys ''
                         SUBSYSTEM=="input", ATTRS{id/bustype}=="001e", ENV{LIBINPUT_IGNORE_DEVICE}="1"
-                    '');
+                    ''))
+                    # The remote wakes the box from suspend.
+                    (lib.mkIf (cfg.suspendAfter != null && config.tv.remote != null) (let
+                        ids = lib.splitString ":" config.tv.remote.ids;
+                    in ''
+                        ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="${lib.elemAt ids 0}", ATTR{idProduct}=="${lib.elemAt ids 1}", TEST=="power/wakeup", ATTR{power/wakeup}="enabled"
+                    ''))
+                ];
             };
 
-            # Restart and Shut down (logind), and the standby governor unit,
+            # Restart, Shut down and Suspend (logind), and the standby governor unit,
             # for the kiosk user only; nothing else.
             security.polkit = {
                 enable = true;
@@ -225,6 +240,21 @@
             };
 
             systemd = {
+                # Runs when the system has resumed (ordered after the sleep).
+                services.tv-resume = lib.mkIf (cfg.suspendAfter != null) {
+                    description = "Wake the TV box after a suspend";
+                    wantedBy = ["suspend.target"];
+                    after = ["suspend.target"];
+                    serviceConfig = {
+                        Type = "oneshot";
+                        # Also started after a suspend that failed; then the
+                        # box stays in standby.
+                        ExecCondition = pkgs.writeShellScript "tv-suspended" ''
+                            [ "$(${config.systemd.package}/bin/systemctl show -P Result systemd-suspend.service)" = success ]
+                        '';
+                        ExecStart = "-${power} resumed";
+                    };
+                };
                 services.tv-cec-address = lib.mkIf cfg.cec.enable {
                     description = "CEC physical address from the screen's EDID after a hot-plug";
                     serviceConfig = {

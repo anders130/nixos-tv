@@ -4,9 +4,10 @@
 # Standby: the launcher comes back (tv-home, so the app on screen is frozen
 # like on Home), sway switches to the mode $mode, in which every remote key
 # only wakes, the outputs power off, the TV gets <Standby> over CEC and the
-# CPU governor unit starts. Wake undoes it and turns the TV on
-# (<Image View On>, <Active Source>). With CEC the daemon follows the bus: a
-# <Standby> from the TV puts the box to standby, a route to our physical
+# CPU governor unit starts; with $suspendAfter set the box suspends to RAM
+# after that long in standby. Wake (also when the box resumes from suspend)
+# undoes it and turns the TV on (<Image View On>, <Active Source>). With CEC
+# the daemon follows the bus: a <Standby> from the TV puts the box to standby, a route to our physical
 # address (<Set Stream Path>, <Routing Change>, <Routing Information>) wakes
 # it, and it answers <Give Device Power Status> with its real state. It
 # claims <Active Source> at start, on wake and when the TV routes to it, and
@@ -23,6 +24,10 @@ monitor=""
 generation=0
 probed=0
 warned=""
+# Standby began at $SECONDS = standbyAt; the box suspended since (with
+# $suspendAfter set: seconds in standby before it does).
+standbyAt=0
+suspended=0
 # We sent <Active Source> and nobody took over since; once claimed at start.
 active=0
 claimed=0
@@ -143,6 +148,8 @@ standby() {
     [[ $state == on ]] || return 0
     state=standby
     log "standby: $1"
+    standbyAt=$SECONDS
+    suspended=0
     tv-home >/dev/null 2>&1 || log "tv-home failed"
     timeout 5 swaymsg -q "mode $mode" || log "sway: mode $mode failed"
     outputs off
@@ -168,6 +175,14 @@ wake() {
     fi
 }
 
+# Suspend to RAM after $suspendAfter seconds in standby; tv-resume.service
+# sends `resumed` when the box wakes (the remote's key, a wake-up event).
+suspend_box() {
+    suspended=1
+    log "suspend: $((suspendAfter / 60)) min in standby"
+    systemctl suspend --no-ask-password || log "systemctl suspend failed"
+}
+
 halt() {
     local verb=reboot
     [[ $1 == shutdown ]] && verb=poweroff
@@ -190,6 +205,9 @@ handle() {
         standby) standby "requested" 1 ;;
         idle) standby "idle" 1 ;;
         wake) wake "key" 1 ;;
+        # The box woke from suspend: a key of the remote (or another wake-up
+        # source) woke it, so the TV comes on as well.
+        resumed) wake "resumed from suspend" 1 ;;
         menu)
             wake "power menu" 1
             tv-home --power >/dev/null 2>&1 || log "tv-home --power failed"
@@ -242,14 +260,25 @@ daemon() {
     ((!cec)) || probe || true
     while :; do
         timeout=()
+        wait_s=""
         if ((cec)) && [[ -z $dev ]]; then
             wait_s=$((retry - (SECONDS - probed)))
             if ((wait_s <= 0)); then
                 probe || true
                 continue
             fi
-            timeout=(-t "$wait_s")
         fi
+        if [[ -n $suspendAfter && $state == standby ]] && ((!suspended)); then
+            local until_suspend=$((standbyAt + suspendAfter - SECONDS))
+            if ((until_suspend <= 0)); then
+                suspend_box
+                continue
+            fi
+            if [[ -z $wait_s ]] || ((until_suspend < wait_s)); then
+                wait_s=$until_suspend
+            fi
+        fi
+        [[ -z $wait_s ]] || timeout=(-t "$wait_s")
         if read -r -u 3 "${timeout[@]}" command argument; then
             handle "$command" "${argument:-}"
         fi
@@ -262,7 +291,7 @@ request() {
 
 case ${1:-} in
     daemon) daemon ;;
-    standby | wake | toggle | menu | idle)
+    standby | wake | toggle | menu | idle | resumed)
         request "$1" || {
             log "tv-power: the daemon is not running"
             exit 1
@@ -276,7 +305,7 @@ case ${1:-} in
         }
         ;;
     *)
-        log "usage: tv-power standby | wake | toggle | menu | restart | shutdown | daemon"
+        log "usage: tv-power standby | wake | toggle | menu | resumed | restart | shutdown | daemon"
         exit 2
         ;;
 esac
