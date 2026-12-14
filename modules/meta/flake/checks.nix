@@ -80,7 +80,9 @@ in {
                         pc = drv pc;
                         pcImage = builtins.unsafeDiscardStringContext pc.config.system.build.image.drvPath;
                         livingRoom = drv living-room;
-                    } "echo $pc $pcImage $livingRoom > $out";
+                        # Hardware HEVC: mpv against the Pi's FFmpeg.
+                        livingRoomHevc = drv (living-room.extendModules {modules = [{tv.raspberry.hevc.enable = true;}];});
+                    } "echo $pc $pcImage $livingRoom $livingRoomHevc > $out";
                 # Grids generated from xkeyboard-config: the generator still
                 # works, de matches the old hand-written grid, cz and fr get a
                 # row of their own for the letters of the digit row.

@@ -695,13 +695,19 @@ The Pi 5's GPU (V3D 7.1, GLES 3.1) handles the kiosk at 1080p; video decoding is
 What to expect (not measured on hardware yet):
 
 - YouTube: H.264 up to 1080p, decoded on the CPU (1080p30 comfortably; 1080p60 should hold on four A76 cores). Without `h264Only`, VP9/AV1 1080p60 in software is likely to drop frames.
-- Cast, Phone (mpv) and Moonfin (libmpv): H.264 up to 1080p60 in software. HEVC is decoded in software too (nixpkgs' FFmpeg has no V4L2 request API): 1080p is fine, 4K HEVC is not. Hardware HEVC needs mpv (and libmpv for Moonfin) built against nixos-raspberrypi's FFmpeg (`pkgs.rpi.ffmpeg_8`, `--enable-v4l2-request`) plus `hwdec=drm-copy`; its `-lib` output is in nixos-raspberrypi's cache, but `-dev` and mpv are not, so that means building FFmpeg and mpv for aarch64. Not done here.
+- Cast, Phone (mpv) and Moonfin (libmpv): H.264 up to 1080p60 in software. HEVC is decoded in software too (nixpkgs' FFmpeg has no V4L2 request API): 1080p is fine, 4K HEVC is not, unless `tv.raspberry.hevc.enable` (below). Moonfin keeps its own libmpv.
 - Moonlight: the same FFmpeg limit, so H.264 (`videocfg=1`); hardware HEVC needs moonlight-qt built against the Raspberry Pi FFmpeg.
 - Launcher and keyboard: GPU-rendered at 60 Hz with every effect on (no `lite`).
 - Chromium cold start is slow on a Pi; apps stay frozen in the background (`background.max = 3`), so only the first start of each pays it. Recommend the 8 GB Pi 5.
 - Chromium's GPU blocklist has no entry for V3D, so it should composite and rasterize on the GPU; check `tv-diag` (GPU lines of the apps) for a SwiftShader or software fallback on the real board.
 
 Build the image with `nix build .#nixosConfigurations.<host>.config.system.build.sdImage`.
+
+### Hardware HEVC: `tv.raspberry.hevc.enable`
+
+Off by default. On, the mpv of Phone and Cast is nixpkgs' mpv built against Raspberry Pi's FFmpeg fork (nixos-raspberrypi's `ffmpeg_8-headless`, configured with `--enable-v4l2-request`, the API of the Pi 4 and 5 HEVC decoder) and starts with `--hwdec=drm-copy` (decoded frames are copied back to RAM, which works with any video output; `tv.mpv.flags = ["--hwdec=drm"]` tries the zero-copy path instead). FFmpeg, its headers and every other dependency come from nixos-raspberrypi's and NixOS' caches; mpv itself is not in any cache and is built for aarch64 (under emulation on an x86 machine: `boot.binfmt.emulatedSystems = ["aarch64-linux"]`; it takes a while, once per mpv or FFmpeg update). `tv.mpv.package` holds the mpv the tiles start, for a different build.
+
+On the box: `tv-diag` lists the HEVC decoder (a `video: V4L2 decoder … S265` line in the summary) and, after a video played, `mpv: Using hardware decoding (drm-copy)`. Not verified on hardware: whether `drm-copy` or `drm` is the better choice on the Pi 5, and how 4K HEVC plays.
 
 ## Raspberry Pi 3 (limited)
 

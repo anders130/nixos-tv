@@ -1,6 +1,16 @@
 {
-    den.aspects.mpv.nixos = {lib, ...}: {
+    den.aspects.mpv.nixos = {
+        lib,
+        pkgs,
+        ...
+    }: {
         options.tv.mpv = {
+            # The mpv the tiles start (Phone, Cast).
+            package = lib.mkOption {
+                type = lib.types.package;
+                default = pkgs.mpv;
+                defaultText = lib.literalExpression "pkgs.mpv";
+            };
             # Every mpv the tiles start (Phone, Cast).
             flags = lib.mkOption {
                 type = lib.types.listOf lib.types.str;

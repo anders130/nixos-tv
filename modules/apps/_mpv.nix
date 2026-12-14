@@ -10,7 +10,7 @@
     '';
 in
     appId: [
-        (lib.getExe pkgs.mpv)
+        (lib.getExe config.tv.mpv.package)
         "--force-window=immediate"
         "--wayland-app-id=${appId}"
         "--osc=no"
