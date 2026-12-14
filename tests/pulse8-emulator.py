@@ -1,8 +1,10 @@
 # A Pulse-Eight USB-CEC adapter on a pty, for the kernel's pulse8-cec driver
 # (attached with `inputattach --pulse8-cec` on the pty's other side), on a
 # CEC bus with a TV at logical address 0. Every frame the adapter transmits
-# is appended to the log as "4f:82:10:00".
+# is appended to the log as "4f:82:10:00". Lines written to the FIFO argv[2]
+# ("0f:86:20:00") are frames the TV sends.
 import os
+import select
 import subprocess
 import sys
 
@@ -22,7 +24,10 @@ ANSWERS = {
     0x2A: [0x00],  # no auto power on
 }
 
-log_path = sys.argv[1]
+log_path, control_path = sys.argv[1], sys.argv[2]
+os.mkfifo(control_path)
+control = os.open(control_path, os.O_RDWR | os.O_NONBLOCK)
+pending = b""
 master, slave = os.openpty()
 attach = subprocess.Popen(["inputattach", "--pulse8-cec", os.ttyname(slave)])
 
@@ -32,6 +37,13 @@ def send(*codes):
     for byte in codes:
         out += [ESC, byte - OFFSET] if byte >= ESC else [byte]
     os.write(master, bytes(out + [END]))
+
+
+def receive(frame):
+    """A frame from the bus to the adapter."""
+    for i, b in enumerate(frame):
+        last = FRAME_EOM if i == len(frame) - 1 else 0
+        send((FRAME_START if i == 0 else FRAME_DATA) | last, b)
 
 
 def bus(frame):
@@ -49,6 +61,15 @@ def bus(frame):
 frame = []
 message = None
 while True:
+    ready, _, _ = select.select([master, control], [], [])
+    if control in ready:
+        pending += os.read(control, 256)
+        *lines, pending = pending.split(b"\n")
+        for line in lines:
+            if line.strip():
+                receive([int(b, 16) for b in line.decode().strip().split(":")])
+    if master not in ready:
+        continue
     try:
         data = os.read(master, 256)
     except OSError:
@@ -85,7 +106,5 @@ while True:
                 continue
             send(SUCCEEDED)
             for answer in answers:
-                for i, b in enumerate(answer):
-                    last = FRAME_EOM if i == len(answer) - 1 else 0
-                    send((FRAME_START if i == 0 else FRAME_DATA) | last, b)
+                receive(answer)
 attach.wait()

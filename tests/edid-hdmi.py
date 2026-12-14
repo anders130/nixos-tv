@@ -1,5 +1,5 @@
 # An EDID for a 1024x768 HDMI screen whose HDMI block gives this input the
-# CEC physical address 1.0.0.0, written to argv[1].
+# CEC physical address argv[2] (default 1.0.0.0), written to argv[1].
 import sys
 
 
@@ -28,7 +28,8 @@ base = (
     + bytes([0, 0, 0, 0x10, 0] + [0] * 13)
     + bytes([1])  # one extension
 )
-hdmi = bytes([0x65, 0x03, 0x0C, 0x00, 0x10, 0x00])  # HDMI VSDB, 1.0.0.0
+a, b, c, d = (int(n, 16) for n in (sys.argv[2] if len(sys.argv) > 2 else "1.0.0.0").split("."))
+hdmi = bytes([0x65, 0x03, 0x0C, 0x00, a << 4 | b, c << 4 | d])  # HDMI VSDB
 cea = bytes([0x02, 0x03, 4 + len(hdmi), 0x00]) + hdmi + timing
 with open(sys.argv[1], "wb") as out:
     out.write(block(base) + block(cea))

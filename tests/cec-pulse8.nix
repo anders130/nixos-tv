@@ -3,6 +3,8 @@
 # rule does for the real one), tv-cec gives it the physical address from the
 # EDID of the screen showing the picture (an HDMI screen at 1.0.0.0 here),
 # and tv-power uses it: our input becomes the active source on the bus.
+# Moved to another HDMI input (a new EDID and a hot-plug), the adapter gets
+# the new address and the TV routing to it wakes the box.
 {
     name = "cec-pulse8";
 
@@ -16,6 +18,7 @@
         edid = pkgs.runCommand "edid-hdmi" {nativeBuildInputs = [pkgs.python3];} ''
             mkdir -p $out/lib/firmware/edid
             python3 ${./edid-hdmi.py} $out/lib/firmware/edid/hdmi.bin
+            python3 ${./edid-hdmi.py} $out/lib/firmware/edid/hdmi-2.bin 2.0.0.0
         '';
         app = id: {
             name = "App ${lib.toUpper id}";
@@ -31,11 +34,12 @@
         };
         virtualisation = {
             memorySize = 3072;
-            qemu.options = ["-vga none -device virtio-gpu-pci"];
+            qemu.options = ["-vga none -device bochs-display"];
         };
         environment = {
             sessionVariables.WLR_RENDERER = "pixman";
             systemPackages = [pkgs.edid-decode];
+            etc."tv-test/hdmi-2.bin".source = "${edid}/lib/firmware/edid/hdmi-2.bin";
         };
         systemd.user.services.tv-launcher.environment.QT_QUICK_BACKEND = "software";
         # The screen: an HDMI TV's EDID in place of QEMU's.
@@ -48,8 +52,15 @@
             wantedBy = ["multi-user.target"];
             before = ["greetd.service"];
             path = [pkgs.linuxConsoleTools];
-            script = "exec ${emulator}/bin/pulse8-emulator /var/lib/cec.log";
+            script = "exec ${emulator}/bin/pulse8-emulator /var/lib/cec.log /run/tv-bus";
         };
+        # A VM has no hot-plug detection: a synthetic uevent (an argument
+        # gets the prefix SYNTH_ARG_) stands in for the real one.
+        services.udev.packages = [
+            (pkgs.writeTextDir "lib/udev/rules.d/10-test-hotplug.rules" ''
+                SUBSYSTEM=="drm", ACTION=="change", ENV{SYNTH_ARG_HOTPLUG}=="1", ENV{HOTPLUG}="1"
+            '')
+        ];
         system.stateVersion = "26.11";
     };
 
@@ -70,5 +81,36 @@
         machine.succeed("journalctl -b | grep -q 'tv-cec: /dev/cec0: physical address 1.0.0.0 from /sys/class/drm/card.-Virtual-1/edid'")
         machine.wait_until_succeeds("grep -q '^4f:82:10:00$' /var/lib/cec.log", timeout=30)
         print(machine.succeed("cec-ctl -d /dev/cec0; cat /var/lib/cec.log"))
+
+        def power_log():
+            return machine.succeed("journalctl -b _SYSTEMD_USER_UNIT=tv-power.service -o cat")
+
+        def wait_power_log(text):
+            machine.wait_until_succeeds(f"journalctl -b _SYSTEMD_USER_UNIT=tv-power.service -o cat | grep -qF '{text}'", timeout=30)
+
+        def tv_says(frame):
+            machine.succeed(f"echo {frame} > /run/tv-bus")
+
+        with subtest("another HDMI input: the address follows the screen"):
+            # The screen of the new input (an EDID with 2.0.0.0), then the
+            # hot-plug the graphics card would report (bochs reads the EDID
+            # again whenever the outputs are probed).
+            debugfs = machine.succeed("ls -d /sys/kernel/debug/dri/*/Virtual-1 | head -n 1").strip()
+            machine.succeed(f"cat /etc/tv-test/hdmi-2.bin > {debugfs}/edid_override")
+            machine.succeed("echo 'change 00000000-0000-0000-0000-000000000000 HOTPLUG=1' > $(dirname $(readlink -f /sys/class/drm/card*-Virtual-1))/uevent")
+            machine.wait_until_succeeds("journalctl -b -u tv-cec-address | grep -q 'tv-cec: /dev/cec0: physical address 2.0.0.0 from'", timeout=60)
+            machine.wait_until_succeeds("grep -q '^4f:84:20:00:04$' /var/lib/cec.log", timeout=30)
+            wait_power_log("CEC physical address now 2.0.0.0")
+
+        with subtest("the TV routes to the new address, not the old one"):
+            tv_says("0f:36")  # <Standby>
+            wait_power_log("standby: the TV went to standby")
+            tv_says("0f:86:10:00")  # <Set Stream Path> 1.0.0.0
+            machine.sleep(3)
+            assert "wake:" not in power_log(), power_log()
+            tv_says("0f:86:20:00")  # <Set Stream Path> 2.0.0.0
+            wait_power_log("wake: the TV switched to this input")
+            machine.wait_until_succeeds("grep -q '^4f:82:20:00$' /var/lib/cec.log", timeout=30)
+            print(power_log())
     '';
 }

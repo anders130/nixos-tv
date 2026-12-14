@@ -66,6 +66,26 @@
         bind = key: command: "bindsym --locked --inhibited --no-repeat ${key} exec ${power} ${command}";
         halt = ["reboot" "power-off"];
         loginActions = lib.concatMap (a: ["org.freedesktop.login1.${a}" "org.freedesktop.login1.${a}-multiple-sessions" "org.freedesktop.login1.${a}-ignore-inhibit"]) halt;
+        # After a hot-plug (another HDMI input, another TV) an adapter that
+        # does not know its physical address (Pulse-Eight) gets it again
+        # from the EDID. The compositor reads the new EDID only after the
+        # hot-plug event, so this tries for a while; setting the address the
+        # adapter already has changes nothing. A screen that is gone leaves
+        # the address as it was (a TV that is off may hide its EDID).
+        cecAddress = pkgs.writeShellApplication {
+            name = "tv-cec-address";
+            runtimeInputs = [pkgs.coreutils pkgs.gnugrep pkgs.v4l-utils];
+            text =
+                builtins.readFile ../../pkgs/tv-cec.sh
+                + ''
+                    for _ in $(seq 15); do
+                        for adapter in /dev/cec[0-9]*; do
+                            [[ -e $adapter ]] && cec_address_from_edid "$adapter" || true
+                        done
+                        sleep 1
+                    done
+                '';
+        };
     in {
         options.tv.cec = {
             osdName = mkOption {
@@ -177,6 +197,8 @@
                 # KEY_OK, which has no keysym; tv-cec-keys takes over.
                 udev.extraRules = lib.mkIf cfg.cec.enable (''
                         SUBSYSTEM=="cec", KERNEL=="cec[0-9]*", GROUP="video", MODE="0660"
+                        # A hot-plug: tv-cec-address (above).
+                        SUBSYSTEM=="drm", ACTION=="change", ENV{HOTPLUG}=="1", RUN+="${config.systemd.package}/bin/systemctl --no-block restart tv-cec-address.service"
                     ''
                     + lib.optionalString remoteKeys ''
                         SUBSYSTEM=="input", ATTRS{id/bustype}=="001e", ENV{LIBINPUT_IGNORE_DEVICE}="1"
@@ -203,6 +225,13 @@
             };
 
             systemd = {
+                services.tv-cec-address = lib.mkIf cfg.cec.enable {
+                    description = "CEC physical address from the screen's EDID after a hot-plug";
+                    serviceConfig = {
+                        Type = "oneshot";
+                        ExecStart = lib.getExe cecAddress;
+                    };
+                };
                 services.tv-standby-cpu = lib.mkIf (cfg.standbyGovernor != null) {
                     description = "CPU governor ${cfg.standbyGovernor} while the TV box is in standby";
                     serviceConfig = {

@@ -20,23 +20,33 @@ cec_edid() {
     return 1
 }
 
+# Sets the physical address of adapter $1 from the EDID of the screen showing
+# the picture, for an adapter that is not part of the graphics card and so
+# does not know it (Pulse-Eight USB-CEC; capability "Physical Address").
+# Adapters of the graphics card (the Pi's HDMI, DisplayPort-to-HDMI
+# adapters) get theirs from the kernel. Fails for those and without a
+# screen (a TV that is off may hide its EDID); logs a change. Setting the
+# address it already has changes nothing.
+cec_address_from_edid() {
+    local before after from error
+    grep -q '^[[:space:]]*Physical Address$' <<<"$(cec-ctl -d "$1" 2>/dev/null)" || return 1
+    from=$(cec_edid) || return 1
+    before=$(cec-ctl -s -d "$1" -x 2>/dev/null) || return 1
+    error=$(cec-ctl -s -d "$1" --phys-addr-from-edid "$from" 2>&1 >/dev/null) || {
+        echo "tv-cec: $1: no physical address from $from: $error" >&2
+        return 1
+    }
+    after=$(cec-ctl -s -d "$1" -x 2>/dev/null) || return 1
+    [[ $after == "$before" ]] || echo "tv-cec: $1: physical address $after from $from" >&2
+}
+
 # A valid physical address of adapter $1 (none: f.f.f.f, or 0.0.0.0, which
-# only the TV itself has). An adapter that is not part of the graphics card
-# (Pulse-Eight USB-CEC; capability "Physical Address") does not know it: it
-# is set from the EDID of the screen showing the picture, if there is one
-# (a TV that is off may hide it). Adapters of the graphics card (the Pi's
-# HDMI, DisplayPort-to-HDMI adapters) get theirs from the kernel.
+# only the TV itself has), set from the EDID if the adapter has none.
 cec_address() {
-    local address from error
+    local address
     address=$(cec-ctl -s -d "$1" -x 2>/dev/null) || return 1
-    if [[ $address == f.f.f.f ]] && from=$(cec_edid) &&
-        grep -q '^[[:space:]]*Physical Address$' <<<"$(cec-ctl -d "$1" 2>/dev/null)"; then
-        if error=$(cec-ctl -s -d "$1" --phys-addr-from-edid "$from" 2>&1 >/dev/null); then
-            address=$(cec-ctl -s -d "$1" -x 2>/dev/null) || return 1
-            echo "tv-cec: $1: physical address $address from $from" >&2
-        else
-            echo "tv-cec: $1: no physical address from $from: $error" >&2
-        fi
+    if [[ $address == f.f.f.f ]] && cec_address_from_edid "$1"; then
+        address=$(cec-ctl -s -d "$1" -x 2>/dev/null) || return 1
     fi
     [[ $address != f.f.f.f && $address != 0.0.0.0 ]] && echo "$address"
 }
@@ -96,6 +106,7 @@ cec_claim() {
 # arguments); prints why it failed.
 cec_transmit() {
     local out
+    # shellcheck disable=SC2154 # $dev: the daemon's adapter
     out=$(cec-ctl -s -d "$dev" -t "$1" "${@:2}" 2>&1) || {
         echo "${out:-cec-ctl failed}"
         return 1

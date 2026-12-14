@@ -13,7 +13,8 @@
 # answers <Request Active Source> while it has the input and <Menu Request>
 # with "activated". With $keys set the TV remote's <User Control Pressed> and
 # <User Control Released> go to that command (tv-cec-keys), which types them
-# as the USB remote.
+# as the USB remote. It follows changes of the physical address (another
+# HDMI input).
 
 state=on
 dev=""
@@ -54,6 +55,12 @@ follow() {
             else if (/: (SET_STREAM_PATH|ROUTING_INFORMATION) /) { want = "phys-addr:"; kind = "route" }
             else if (/: ROUTING_CHANGE /) { want = "new-phys-addr:"; kind = "route" }
             else if (/: ACTIVE_SOURCE /) { want = "phys-addr:"; kind = "active" }
+            next
+        }
+        # A new physical address (another HDMI input, set by the kernel or by
+        # tv-cec-address); f.f.f.f while the screen is gone.
+        /Event: State Change: PA: / {
+            if (match($0, /PA: ([0-9a-f.]+),/, pa) && pa[1] != me) { me = pa[1]; tell("address " me) }
             next
         }
         want == "ui-cmd:" && $1 == want { if (match($0, /\(0x([0-9a-f]+)\)/, ui)) key("press " ui[1]); want = ""; next }
@@ -195,6 +202,10 @@ handle() {
             elif ((wakeOnTvOn)); then
                 wake "the TV switched to this input" 0
             fi
+            ;;
+        address)
+            log "CEC physical address now $2"
+            physical=$2
             ;;
         elsewhere) active=0 ;;
         request-active)
