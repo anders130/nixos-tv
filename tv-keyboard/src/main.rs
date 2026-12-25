@@ -25,6 +25,7 @@ fn fallback() -> Config {
     Config {
         layout: Layout::us(),
         quiet: Vec::new(),
+        no_backspace: Vec::new(),
         phone: Default::default(),
         raw: json!({"layout": "us"}),
     }
@@ -38,7 +39,10 @@ fn would_block(error: &wayland_client::backend::WaylandError) -> bool {
 fn apply(ime: &mut Ime, effects: Vec<Effect>) -> bool {
     let mut edited = false;
     for effect in effects {
-        edited |= matches!(effect, Effect::Commit(_) | Effect::Tap(_));
+        edited |= matches!(
+            effect,
+            Effect::Commit(_) | Effect::Tap(_) | Effect::DeleteBack
+        );
         ime.apply(effect);
     }
     edited
@@ -144,17 +148,25 @@ fn run() -> Result<(), String> {
         for event in std::mem::take(&mut ime.events) {
             let effects = match event {
                 Event::Activate(field) => {
-                    let app = if config.quiet.is_empty() {
+                    let app = if config.quiet.is_empty() && config.no_backspace.is_empty() {
                         None
                     } else {
                         focus::current()
                     };
-                    let quiet = app.as_ref().is_some_and(|a| config.quiet.contains(a));
+                    let listed = |ids: &[String]| app.as_ref().is_some_and(|a| ids.contains(a));
+                    let quiet = listed(&config.quiet);
+                    let no_backspace = listed(&config.no_backspace);
                     eprintln!(
-                        "tv-keyboardd: text field focused{}",
-                        if quiet { " (no preview)" } else { "" }
+                        "tv-keyboardd: text field focused{}{}",
+                        if quiet { " (no preview)" } else { "" },
+                        if no_backspace {
+                            " (deletes without Backspace)"
+                        } else {
+                            ""
+                        }
                     );
                     board.set_quiet(quiet);
+                    board.set_no_backspace(no_backspace);
                     board.activate(field)
                 }
                 Event::Update { field, external } => {

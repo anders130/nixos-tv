@@ -15,6 +15,9 @@ pub struct Config {
     pub layout: Layout,
     /// App ids whose fields get no preview (`tv.keyboard.hidePreview`).
     pub quiet: Vec<String>,
+    /// App ids that take a Backspace key as Back: the keyboard deletes
+    /// through the input method (`tv.keyboard.backspaceIsBack`).
+    pub no_backspace: Vec<String>,
     pub phone: PhoneConfig,
     pub raw: Value,
 }
@@ -82,8 +85,18 @@ pub fn parse(text: &str) -> Result<Config, String> {
     let raw: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
     let layout = layout(&raw)?;
     let phone = phone(raw.get("phone"))?;
-    let quiet = raw
-        .get("hidePreview")
+    Ok(Config {
+        layout,
+        quiet: app_ids(&raw, "hidePreview"),
+        no_backspace: app_ids(&raw, "backspaceIsBack"),
+        phone,
+        raw,
+    })
+}
+
+/// A list of app ids (empty when missing).
+fn app_ids(raw: &Value, key: &str) -> Vec<String> {
+    raw.get(key)
         .and_then(Value::as_array)
         .map(|ids| {
             ids.iter()
@@ -91,13 +104,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
                 .map(str::to_owned)
                 .collect()
         })
-        .unwrap_or_default();
-    Ok(Config {
-        layout,
-        quiet,
-        phone,
-        raw,
-    })
+        .unwrap_or_default()
 }
 
 /// `phone`: `{enable, port, linger (seconds), allow (CIDRs), host}`.
@@ -153,6 +160,9 @@ mod tests {
         assert!(config.quiet.is_empty());
         let config = parse(r#"{"layout":"us","hidePreview":["org.moonfin.linux"]}"#).unwrap();
         assert_eq!(config.quiet, ["org.moonfin.linux"]);
+        assert!(config.no_backspace.is_empty());
+        let config = parse(r#"{"layout":"us","backspaceIsBack":["org.moonfin.linux"]}"#).unwrap();
+        assert_eq!(config.no_backspace, ["org.moonfin.linux"]);
     }
 
     #[test]

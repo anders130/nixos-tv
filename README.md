@@ -274,6 +274,7 @@ Every launcher and keyboard option with its type and default, generated from the
 | `tv.apps.<name>.description` | string | `""` |
 | `tv.apps.<name>.icon` | null or absolute path | `null` |
 | `tv.apps.<name>.name` | string | (required) |
+| `tv.keyboard.backspaceIsBack` | list of string | `[ ]` |
 | `tv.keyboard.chromiumFlags` | list of string | `lib.optionals config.tv.keyboard.enable [ "--enable-wayland-ime" "--wayland-text-input-version=3" ]` |
 | `tv.keyboard.enable` | boolean | `true` |
 | `tv.keyboard.hidePreview` | list of string | `[ ]` |
@@ -483,6 +484,7 @@ How it works: `tv-keyboardd` (Rust, user unit `tv-keyboardd`) is the Wayland inp
 | `tv.keyboard.chromiumFlags` | read-only | the Chromium flags that turn on its Wayland text input (`--enable-wayland-ime --wayland-text-input-version=3`), empty when disabled |
 | `tv.keyboard.optOut` | read-only | environment assignments that keep an app off the system keyboard (`QT_IM_MODULE=compose GTK_IM_MODULE=gtk-im-context-simple`); use as `env ${config.tv.keyboard.optOut} <command>` |
 | `tv.keyboard.hidePreview` | `[ ]` | app ids (sway `app_id`) whose fields get no preview line, for toolkits that do not report password fields or report stale text (Moonfin sets its own) |
+| `tv.keyboard.backspaceIsBack` | `[ ]` | app ids (sway `app_id`) that take a Backspace key as Back even in a text field: for them the keyboard's ⌫ and a real keyboard's Backspace delete through the input method (`delete_surrounding_text`), which the app does not see as a key (Moonfin sets its own) |
 
 Apps: Qt 6 and GTK apps use it without configuration (Qt's default Wayland input context, GTK's `wayland` IM module; Flutter goes through GTK). Chromium needs `tv.keyboard.chromiumFlags` on its command line. YouTube (`youtube.com/tv`) draws its own D-pad keyboard for search (the TV web app turns on `enableYtlrKeyboardForSearch`, and there is no switch to a system keyboard; not checked in a VM, which has no network), so its tile has no IME flags; Moonfin uses it too (its `native` keyboard style, see Moonfin below); Plain Qt `TextInput`s work as they are.
 
@@ -537,7 +539,7 @@ Moonfin (`pkgs/moonfin.nix`, upstream `_system-libs` release tarball, libmpv pla
 | --- | --- | --- |
 | `flutter.pref_interface_layout` | `tv` | the leanback TV layout with D-pad focus, the same as Settings > Appearance > Interface Layout > TV |
 | `flutter.window_fullscreen` | `true` | starts fullscreen |
-| `flutter.pref_keyboard_style` | `native` | text fields use the system keyboard (`tv-keyboardd`, through GTK's text input): OK on a field opens it, Done moves to the next field or button, Back closes it. Moonfin's TV dialogs keep room for it, so the field stays visible above it; the keyboard shows no preview line for Moonfin (`tv.keyboard.hidePreview`), because Flutter does not mark password fields and GTK reports the previous field's text when a field is entered. `docked` is Moonfin's own D-pad keyboard |
+| `flutter.pref_keyboard_style` | `native` | text fields use the system keyboard (`tv-keyboardd`, through GTK's text input): OK on a field opens it, Done moves to the next field or button, Back closes it. Moonfin's TV dialogs keep room for it, so the field stays visible above it; its dialogs take a Backspace key as Back (closing the keyboard), so the keyboard deletes through the input method there (`tv.keyboard.backspaceIsBack`); the keyboard shows no preview line for Moonfin (`tv.keyboard.hidePreview`), because Flutter does not mark password fields and GTK reports the previous field's text when a field is entered. `docked` is Moonfin's own D-pad keyboard |
 
 Changing these settings inside the app does not stick, because the wrapper sets them again on the next launch.
 

@@ -70,8 +70,20 @@
             wait_kb(machine, lambda s: s["visible"])
             assert hidden_preview(kb(machine)), kb(machine)["preview"]
             type_text(machine, "http")
-            machine.send_chars("://localhost:8096")
+            machine.send_chars("://localhost:80966")
+            machine.wait_for_text("localhost:80966")
+            # Moonfin takes a Backspace key as Back (it closed the keyboard):
+            # the keyboard deletes through the input method instead, for its
+            # own ⌫ and a real keyboard's Backspace alike.
+            press(machine, "backspace")
+            machine.sleep(2)
+            assert kb(machine)["visible"], "⌫ keeps the keyboard open"
+            machine.send_key("backspace")
+            machine.sleep(2)
+            assert kb(machine)["visible"], "Backspace keeps the keyboard open"
+            machine.send_chars("6")
             machine.wait_for_text("localhost:8096")
+            assert "80966" not in screen(), "both deleted a character"
             shot("moonfin-native-address")
             press(machine, "enter")
             wait_kb(machine, lambda s: s["mode"] == "dismissed")

@@ -127,6 +127,12 @@ impl Ime {
                 self.im.commit_string(text);
                 self.im.commit(self.serial);
             }
+            Effect::DeleteBack => {
+                // One: the protocol counts bytes, GTK 3 (and so Flutter)
+                // characters; the same for the ASCII a URL or name is made of.
+                self.im.delete_surrounding_text(1, 0);
+                self.im.commit(self.serial);
+            }
             Effect::Tap(code) => {
                 self.key(code, true);
                 self.key(code, false);

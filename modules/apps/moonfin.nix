@@ -38,7 +38,11 @@
                 color = "#2E2A78";
                 icon = "${moonfin}/share/pixmaps/${moonfin.appId}.png";
             };
-            keyboard.hidePreview = [moonfin.appId];
+            keyboard = {
+                hidePreview = [moonfin.appId];
+                # Its TV dialogs take Backspace as Back, even in a field.
+                backspaceIsBack = [moonfin.appId];
+            };
         };
     };
 }

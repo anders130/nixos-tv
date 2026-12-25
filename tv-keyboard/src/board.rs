@@ -44,6 +44,9 @@ pub enum Effect {
     Commit(String),
     /// Press and release a key through the virtual keyboard.
     Tap(u32),
+    /// Delete the character before the cursor through the input method,
+    /// for apps that take a Backspace key as Back.
+    DeleteBack,
     /// Pass a key the keyboard does not use on to the app.
     Forward {
         code: u32,
@@ -72,6 +75,9 @@ pub struct Board {
     wandered: bool,
     /// The focused app is one whose text must not be previewed.
     quiet: bool,
+    /// The focused app takes a Backspace key as Back: deleting goes
+    /// through the input method.
+    no_backspace: bool,
     /// OK held while wandered: a tap goes to the app, a long press reopens.
     held_ok: Option<u32>,
     forwarded: Vec<u32>,
@@ -93,6 +99,7 @@ impl Board {
             cursor: 0,
             wandered: false,
             quiet: false,
+            no_backspace: false,
             held_ok: None,
             forwarded: Vec::new(),
         }
@@ -141,6 +148,22 @@ impl Board {
     /// An OK press is waiting to become a tap or a long press.
     pub fn holding(&self) -> Option<u32> {
         self.held_ok
+    }
+
+    /// The next field belongs to an app that takes a Backspace key as Back
+    /// (set before `activate`; kept until the field is left).
+    pub fn set_no_backspace(&mut self, no_backspace: bool) {
+        self.no_backspace = no_backspace;
+    }
+
+    /// What deleting the character before the cursor sends.
+    fn delete(&mut self) -> Vec<Effect> {
+        self.delete_back();
+        if self.no_backspace {
+            vec![Effect::DeleteBack]
+        } else {
+            vec![Effect::Tap(keys::BACKSPACE)]
+        }
     }
 
     fn take_text(&mut self) {
@@ -276,6 +299,7 @@ impl Board {
         self.draft.clear();
         self.cursor = 0;
         self.quiet = false;
+        self.no_backspace = false;
         self.release()
     }
 
@@ -305,6 +329,9 @@ impl Board {
                 }
                 None => vec![],
             };
+        }
+        if self.no_backspace && code == keys::BACKSPACE && self.mode != Mode::Off {
+            return self.delete();
         }
         match self.mode {
             Mode::Off => self.forward(code),
@@ -376,8 +403,12 @@ impl Board {
         Some(effects)
     }
 
-    /// Whether holding `code` repeats it: D-pad moves, and OK on ⌫.
+    /// Whether holding `code` repeats it: D-pad moves, OK on ⌫, and the
+    /// Backspace the keyboard deletes with itself.
     pub fn repeats(&self, code: u32) -> bool {
+        if self.no_backspace && code == keys::BACKSPACE && self.mode != Mode::Off {
+            return true;
+        }
         self.mode == Mode::Shown
             && (direction(code).is_some()
                 || (keys::is_ok(code) && self.focused_action() == Some(Action::Backspace)))
@@ -433,10 +464,7 @@ impl Board {
                 self.insert(" ");
                 vec![Effect::Commit(" ".into())]
             }
-            Action::Backspace => {
-                self.delete_back();
-                vec![Effect::Tap(keys::BACKSPACE)]
-            }
+            Action::Backspace => self.delete(),
             Action::Enter => {
                 self.mode = Mode::Dismissed;
                 vec![Effect::Tap(keys::ENTER)]
@@ -717,6 +745,33 @@ mod tests {
         assert!(!b.repeats(ENTER));
         assert_eq!(tap(&mut b, ENTER), vec![Effect::Tap(ENTER)]);
         assert_eq!(b.mode(), Mode::Dismissed);
+    }
+
+    #[test]
+    fn without_backspace_deleting_goes_through_the_input_method() {
+        let mut b = board();
+        b.set_no_backspace(true);
+        b.activate(Field::default());
+        type_text(&mut b, "ab");
+        let (_, backspace) = b.layout().find(Action::Backspace).unwrap();
+        walk(&mut b, backspace);
+        assert_eq!(tap(&mut b, ENTER), vec![Effect::DeleteBack]);
+        assert_eq!(b.preview(), ("a", 1));
+        // A real keyboard's Backspace, shown or dismissed, and repeated.
+        assert!(b.repeats(BACKSPACE));
+        assert_eq!(tap(&mut b, BACKSPACE), vec![Effect::DeleteBack]);
+        assert_eq!(b.preview(), ("", 0));
+        tap(&mut b, ESC);
+        assert_eq!(b.mode(), Mode::Dismissed);
+        assert_eq!(tap(&mut b, BACKSPACE), vec![Effect::DeleteBack]);
+        // Other apps get the key; the next field starts over.
+        b.deactivate();
+        b.activate(Field::default());
+        assert_eq!(
+            tap(&mut b, BACKSPACE).len(),
+            2,
+            "forwarded press and release"
+        );
     }
 
     #[test]

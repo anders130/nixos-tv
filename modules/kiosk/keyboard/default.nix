@@ -51,6 +51,10 @@
                     type = types.listOf types.str;
                     default = [];
                 };
+                backspaceIsBack = mkOption {
+                    type = types.listOf types.str;
+                    default = [];
+                };
                 optOut = mkOption {
                     type = types.str;
                     readOnly = true;
@@ -64,7 +68,7 @@
                     etc = {
                         "tv/keyboard.json".text = builtins.toJSON {
                             version = 1;
-                            inherit (cfg) layout size hidePreview;
+                            inherit (cfg) layout size hidePreview backspaceIsBack;
                             layoutFile = cfg.package.layoutFor cfg.layout cfg.variant;
                             phone = {
                                 inherit (cfg.phone) enable port linger host;
